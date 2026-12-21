@@ -170,15 +170,20 @@ def check_archive(apk, *, a2ui=False, widgets=False, hub=False):
         dex = [archive.read(path) for path in archive.namelist() if path.endswith(".dex")]
         widget_classes = ("AppointmentWidget", "HomeWidgets", "WidgetAlarmKt", "WidgetRefreshPlan")
         for name in ("PersonalActivity", "LocalInference", "AppCatalog", "MainActivity", "ScheduleReceiver",
-                     "AppSurface", "HuggingFaceTransport", *widget_classes):
+                     "AppSurface", "HuggingFaceTransport", "HubDownloads", *widget_classes):
             descriptor = f"Ldev/andromancer/launcher/{name};".encode()
             required = name in {"PersonalActivity", "LocalInference"} or (name == "AppSurface" and a2ui)
             if name in widget_classes:
                 required = widgets
-            if name == "HuggingFaceTransport":
+            if name in {"HuggingFaceTransport", "HubDownloads"}:
                 required = hub
             if any(descriptor in data for data in dex) != required:
                 raise ValueError(f"Unexpected class set for personal APK: {name}")
+        if any(b"Lokhttp3/OkHttpClient;" in data for data in dex) != hub:
+            raise ValueError("Unexpected OkHttpClient dependency set")
+        # MacModelKt is also the name of the release stub. Only debug contains this endpoint.
+        if any(b"http://127.0.0.1:18081/v1/chat/completions" in data for data in dex):
+            raise ValueError("Unexpected debug Mac endpoint")
         if any(b"Landroidx/a2ui/" in data for data in dex) != a2ui:
             raise ValueError("Unexpected AndroidX A2UI dependency set")
         with archive.open("lib/arm64-v8a/libandromancer.so") as library:

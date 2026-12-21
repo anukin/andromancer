@@ -40,6 +40,7 @@ internal class StagedModel(
     private val size: Long,
     private val sha: String,
     private val reserve: Long,
+    private val segmentBytes: Long = MODEL_SEGMENT_BYTES,
 ) {
     val partial = destination.modelPart()
 
@@ -49,6 +50,7 @@ internal class StagedModel(
         progress: (ModelProgress) -> Unit,
         read: suspend (Long, suspend (InputStream) -> Unit) -> Unit,
     ) {
+        require(segmentBytes > 0L)
         if (Files.isSymbolicLink(partial.toPath()) || (partial.exists() && !partial.isFile)) {
             throw DownloadProblem("This download can’t use the current staging file.")
         }
@@ -63,29 +65,39 @@ internal class StagedModel(
             var count = offset
             var percent = (count * 100 / size).toInt()
             progress(ModelProgress(percent))
-            read(offset) { input ->
+            val buffer = ByteArray(256 * 1024)
+            while (count < size) {
                 currentCoroutineContext().ensureActive()
-                if (previous != partial.length()) throw DownloadProblem("The partial file changed. Reopen Models.")
-                FileOutputStream(partial, offset > 0L).use { output ->
-                    val buffer = ByteArray(256 * 1024)
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val bytes = input.read(buffer)
-                        if (bytes < 0) break
-                        currentCoroutineContext().ensureActive()
-                        if (bytes > size - count) throw DownloadProblem("Unexpected file size. Choose Start over.")
-                        output.write(buffer, 0, bytes)
-                        count += bytes
-                        val next = (count * 100 / size).toInt()
-                        if (next != percent) {
-                            percent = next
-                            progress(ModelProgress(next))
-                        }
+                val start = count
+                val end = start + minOf(segmentBytes, size - start)
+                read(start) { input ->
+                    currentCoroutineContext().ensureActive()
+                    val expected = if (start == offset) previous else start
+                    if (expected != partial.length() || Files.isSymbolicLink(partial.toPath())) {
+                        throw DownloadProblem("The partial file changed. Reopen Models.")
                     }
-                    output.fd.sync()
+                    FileOutputStream(partial, start > 0L).use { output ->
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val bytes = input.read(buffer)
+                            if (bytes < 0) break
+                            currentCoroutineContext().ensureActive()
+                            if (bytes > end - count) throw DownloadProblem("Unexpected file size. Choose Start over.")
+                            output.write(buffer, 0, bytes)
+                            count += bytes
+                            val next = (count * 100 / size).toInt()
+                            if (next != percent) {
+                                percent = next
+                                progress(ModelProgress(next))
+                            }
+                        }
+                        output.fd.sync()
+                    }
+                }
+                if (count != end) {
+                    throw DownloadProblem("Download interrupted. Reopen the model to continue.")
                 }
             }
-            if (count != size) throw DownloadProblem("Download interrupted. Choose Resume to continue.")
         }
         currentCoroutineContext().ensureActive()
         progress(ModelProgress(0, verifying = true))

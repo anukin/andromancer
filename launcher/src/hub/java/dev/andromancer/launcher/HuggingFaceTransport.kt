@@ -16,7 +16,9 @@ import okhttp3.Response
 
 internal class RestartDownload : IOException()
 
-/** One attempt at a public, revision-pinned model. Storage and digest verification belong to the caller. */
+internal const val MODEL_SEGMENT_BYTES = 128L * 1024 * 1024
+
+/** One segment of a public, revision-pinned model. The caller checks lengths and the whole-file digest. */
 internal object HuggingFaceTransport {
     private const val MAX_REDIRECTS = 4
     private const val NAME = "[A-Za-z0-9][A-Za-z0-9._-]*"
@@ -73,12 +75,12 @@ internal object HuggingFaceTransport {
         return url
     }
 
-    private fun checkResponse(response: Response, offset: Long, size: Long) {
+    private fun checkResponse(response: Response, offset: Long, end: Long, size: Long) {
         fun mismatch(): Nothing = if (offset > 0) throw RestartDownload() else failed()
         val range = response.headers("Content-Range")
-        val last = size - 1
+        val last = end - 1
         when (response.code) {
-            200 -> if (offset > 0 || range.isNotEmpty()) mismatch()
+            200 -> if (offset > 0 || end != size || range.isNotEmpty()) mismatch()
             206 -> if (range.singleOrNull() != "bytes $offset-$last/$size") mismatch()
             416 -> mismatch()
             else -> failed()
@@ -86,9 +88,9 @@ internal object HuggingFaceTransport {
         val encoding = response.headers("Content-Encoding")
         if (encoding.isNotEmpty() && !encoding.singleOrNull().equals("identity", ignoreCase = true)) failed()
         val lengths = response.headers("Content-Length")
-        if (lengths.isNotEmpty() && lengths.singleOrNull() != (size - offset).toString()) mismatch()
+        if (lengths.isNotEmpty() && lengths.singleOrNull() != (end - offset).toString()) mismatch()
         val length = response.body?.contentLength() ?: failed()
-        if (length != -1L && length != size - offset) mismatch()
+        if (length != -1L && length != end - offset) mismatch()
     }
 
     suspend fun read(url: String, offset: Long, size: Long, consume: suspend (InputStream) -> Unit) =
@@ -97,11 +99,13 @@ internal object HuggingFaceTransport {
     internal suspend fun read(calls: Call.Factory, url: String, offset: Long, size: Long,
                               consume: suspend (InputStream) -> Unit) = withContext(Dispatchers.IO) {
         if (offset < 0 || offset >= size || !source.matches(url)) failed()
+        val end = offset + minOf(MODEL_SEGMENT_BYTES, size - offset)
         var target = url.toHttpUrlOrNull() ?: failed()
         for (hop in 0..MAX_REDIRECTS) {
             ensureActive()
             val request = Request.Builder().url(target).header("Accept-Encoding", "identity")
-            if (offset > 0) request.header("Range", "bytes=$offset-")
+            if (end < size) request.header("Range", "bytes=$offset-${end - 1}")
+            else if (offset > 0) request.header("Range", "bytes=$offset-")
             val call = calls.newCall(request.build())
             // A blocking execute/read cannot observe coroutine cancellation until the socket closes.
             val done = CompletableDeferred<Unit>()
@@ -120,7 +124,7 @@ internal object HuggingFaceTransport {
                         if (hop == MAX_REDIRECTS) failed()
                         target = network { redirect(response) }
                     } else {
-                        checkResponse(response, offset, size)
+                        checkResponse(response, offset, end, size)
                         consume(ModelStream(requireNotNull(response.body).byteStream()))
                         return@withContext
                     }

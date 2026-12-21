@@ -18,6 +18,47 @@ class StagedModelTest {
     private val destination: File get() = File(folder.root, "model.gguf")
     private fun staging() = StagedModel(destination.apply { writeText(previous) }, "Sample", good.size.toLong(), sha, 32)
 
+    @Test fun segmentBoundariesAdvanceOnceAndTheShortTailDoesNotTruncateEarlierData() = runBlocking {
+        val segment = 200_000
+        destination.writeText(previous)
+        val staged = StagedModel(destination, "Sample", good.size.toLong(), sha, 32, segment.toLong())
+        val starts = mutableListOf<Long>()
+        val progress = mutableListOf<ModelProgress>()
+        val failure = runCatching {
+            staged.fetch(false, 800_000, progress::add) { start, accept ->
+                starts += start
+                val sent = if (start == 200_000L) 19 else segment
+                accept(good.inputStream(start.toInt(), sent))
+            }
+        }.exceptionOrNull()
+        assertTrue(failure is DownloadProblem)
+        assertEquals(listOf(0L, 200_000L), starts)
+        assertEquals(200_019L, staged.partial.length())
+        assertEquals(previous, destination.readText())
+        staged.fetch(false, 610_000, progress::add) { start, accept ->
+            starts += start
+            accept(good.inputStream(start.toInt(), minOf(segment, good.size - start.toInt())))
+            assertEquals(previous, destination.readText())
+        }
+        assertEquals(listOf(0L, 200_000L, 200_019L, 400_019L, 600_019L), starts)
+        val percentages = progress.filterNot { it.verifying }.map { it.percent }
+        assertEquals(percentages.sorted(), percentages)
+        assertEquals(ModelProgress(100, true), progress.last())
+        assertArrayEquals(good, destination.readBytes())
+        assertFalse(staged.partial.exists())
+    }
+
+    @Test fun segmentOverflowNeverAppendsOutsideTheAgreedRange() = runBlocking {
+        destination.writeText(previous)
+        val staged = StagedModel(destination, "Sample", good.size.toLong(), sha, 32, 100)
+        val failure = runCatching {
+            staged.fetch(false, 800_000, {}) { _, accept -> accept(good.inputStream(0, 101)) }
+        }.exceptionOrNull()
+        assertTrue(failure is DownloadProblem)
+        assertEquals(0L, staged.partial.length())
+        assertEquals(previous, destination.readText())
+    }
+
     @Test fun resumesAnInterruptedTransferAndChecksEveryByteBeforeActivation() = runBlocking {
         val staged = staging()
         val progress = mutableListOf<ModelProgress>()

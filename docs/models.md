@@ -29,8 +29,8 @@ a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f  qwen3-8b.gguf 
 
 ## Downloads and storage
 
-- Hub performs anonymous HTTPS downloads only after you choose a file. It sends no account token, prompt, saved design or records. You may incur mobile data charges.
-- **Pause** or leave the app to stop a transfer. The partial file stays on the device. Reopen that model and choose **Resume**. If all bytes are present, **Verify download** checks them offline. **Start over** asks before replacing a partial download.
+- Hub makes anonymous HTTPS requests for file segments of at most 128 MiB. It sends no account token, prompt, saved design or records. You may incur mobile data charges.
+- **Pause** or leave the app to stop a transfer. Reopen that model and choose **Resume**, including after an interruption or an app restart. Each request starts at the next saved byte. If all bytes are present, **Verify download** checks them offline. **Start over** asks before replacing a partial download.
 - **Discard download** removes only the selected partial file after confirmation. **Details → Remove model** removes only the installed copy after confirmation. Removing the active model returns app requests to built-in rules. Your saved apps still work.
 - The app checks size and SHA-256 before accepting an import or a download, and checks the opened file again at inference time. A failed transfer leaves the previous installation in place.
 

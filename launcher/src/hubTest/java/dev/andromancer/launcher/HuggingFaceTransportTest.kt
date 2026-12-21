@@ -59,6 +59,46 @@ class HuggingFaceTransportTest {
         assertEquals(1, requests)
     }
 
+    @Test fun boundsLargeRequestsAcrossRedirectsEvenAboveFourGiB() = runBlocking {
+        val total = 5_027_783_488L
+        val window = 128L * 1024 * 1024
+        for (start in listOf(0L, (1L shl 32) + 4096)) {
+            val end = start + window - 1
+            val headers = mutableListOf<String?>()
+            val client = client { request ->
+                headers += request.header("Range")
+                if (headers.size == 1) request.reply(302, "Location" to location)
+                else request.reply(206, "Content-Range" to "bytes $start-$end/$total",
+                    "Content-Length" to window.toString(),
+                    body = Buffer().writeUtf8("GGUF").asResponseBody(contentLength = window))
+            }
+            // Only inspect the request and response prefix here. StagedModelTest checks the entire stream.
+            var prefix = ""
+            try {
+                HuggingFaceTransport.read(client, url, start, total) { prefix = it.readNBytes(4).decodeToString() }
+            } finally {
+                assertEquals(listOf("bytes=$start-$end", "bytes=$start-$end"), headers)
+            }
+            assertEquals("GGUF", prefix)
+        }
+    }
+
+    @Test fun rejectsIgnoredOrExtendedSegmentsWithoutHandingOverAStream() {
+        val total = 5_027_783_488L
+        for (code in listOf(200, 206)) {
+            val client = client { request ->
+                val body = Buffer().asResponseBody(contentLength = total)
+                if (code == 200) request.reply(200, body = body)
+                else request.reply(206, "Content-Range" to "bytes 0-${total - 1}/$total", body = body)
+            }
+            assertThrows(IOException::class.java) {
+                runBlocking {
+                    HuggingFaceTransport.read(client, url, 0, total) { fail("Ignored the requested end offset") }
+                }
+            }
+        }
+    }
+
     @Test fun resumeKeepsRangeAndIdentityAcrossPermittedRedirects() {
         val hosts = listOf("huggingface.co", "cdn-lfs.huggingface.co", "cdn-lfs-us-1.hf.co",
             "cas-bridge.xethub.hf.co", "us.aws.cdn.hf.co")

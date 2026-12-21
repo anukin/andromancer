@@ -14,7 +14,8 @@ import androidx.compose.ui.unit.*
 @Composable
 internal fun ModelPicker(
     personal: Boolean, macAvailable: Boolean, useMac: Boolean, active: PhoneModel?, details: PhoneModel?,
-    status: String?, busy: Boolean, downloading: Boolean, progress: ModelProgress?, previousModels: Boolean,
+    status: String?, busy: Boolean, downloading: Boolean, removing: Boolean,
+    progress: ModelProgress?, previousModels: Boolean,
     select: (PhoneModel?, Boolean) -> Unit, show: (PhoneModel?) -> Unit, importModel: (PhoneModel) -> Unit,
     download: (PhoneModel, Boolean) -> Unit, sample: (PhoneModel) -> Unit, removePrevious: () -> Unit,
     remove: (ModelRemoval) -> Unit,
@@ -71,7 +72,7 @@ internal fun ModelPicker(
                         val bar = Modifier.fillMaxWidth().padding(vertical = 16.dp)
                         if (progress == null) LinearProgressIndicator(bar)
                         else LinearProgressIndicator(progress = { progress.percent / 100f }, modifier = bar)
-                        Text(if (downloading) "Keep Andromancer open. Leaving pauses the download. You can resume here."
+                        if (!removing) Text(if (downloading) "Keep Andromancer open. Leaving pauses the download. You can resume here."
                             else "Keep Andromancer open. Stop if your phone gets hot.", color = Soft)
                         return@Column
                     }
@@ -151,8 +152,10 @@ internal fun ModelPicker(
             }
         },
         confirmButton = {
-            if (busy) TextButton(onClick = cancel) { Text(if (downloading) "Pause" else "Cancel") }
-            else TextButton(onClick = close) { Text("Done") }
+            if (!removing) {
+                if (busy) TextButton(onClick = cancel) { Text(if (downloading) "Pause" else "Cancel") }
+                else TextButton(onClick = close) { Text("Done") }
+            }
         },
         dismissButton = {
             if (!busy && details != null) TextButton(onClick = { show(null) }) { Text("All models") }

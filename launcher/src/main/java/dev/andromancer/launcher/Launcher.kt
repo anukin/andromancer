@@ -90,6 +90,7 @@ internal fun Launcher(
     var downloading by remember { mutableStateOf(false) }
     var transfer by remember { mutableStateOf<ModelProgress?>(null) }
     var trial by remember { mutableStateOf<Job?>(null) }
+    var removing by remember { mutableStateOf(false) }
     var previousModels by remember { mutableStateOf(false) }
     LaunchedEffect(picker) {
         if (picker && personal) previousModels = withContext(Dispatchers.IO) { hasPreviousModels(context.filesDir) }
@@ -131,9 +132,10 @@ internal fun Launcher(
         }
         copying?.start()
     }
-    fun runModelTask(initial: String, task: suspend () -> String) {
+    fun runModelTask(initial: String, removal: Boolean = false, task: suspend () -> String) {
         if (trial != null || copying != null) return
         trial = scope.launch(start = CoroutineStart.LAZY) {
+            removing = removal
             importStatus = initial
             try {
                 importStatus = task()
@@ -150,6 +152,7 @@ internal fun Launcher(
                 importStatus = if (e is IllegalArgumentException && e.message != null) e.message
                     else "Could not finish. Check the local model files."
             } finally {
+                removing = false
                 trial = null
             }
         }
@@ -262,7 +265,7 @@ internal fun Launcher(
             if (event == Lifecycle.Event.ON_PAUSE && pending != null) cancel()
             if (event == Lifecycle.Event.ON_PAUSE) {
                 if (personal) copying?.cancel()
-                trial?.cancel()
+                if (!removing) trial?.cancel()
                 workspace.cancelRequest()
                 LocalInference.discard()
                 // Android's document picker pauses Personal. Only an encrypted export or
@@ -493,7 +496,7 @@ internal fun Launcher(
         if (picker) {
             ModelPicker(
                 personal, macModel != null, useMac, workspace.phone, modelDetails,
-                importStatus, copying != null || trial != null, downloading, transfer, previousModels,
+                importStatus, copying != null || trial != null, downloading, removing, transfer, previousModels,
                 select = { model, mac ->
                     reset()
                     chooseModel(model, mac)
@@ -522,7 +525,7 @@ internal fun Launcher(
                     }
                 },
                 remove = { request ->
-                    runModelTask("Updating model storage…") {
+                    runModelTask("Updating model storage…", removal = true) {
                         // Complete the approved single-file change and its selection update together.
                         withContext(NonCancellable) {
                             LocalInference.remove(request)

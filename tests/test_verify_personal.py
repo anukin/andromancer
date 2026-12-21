@@ -260,7 +260,19 @@ class PersonalArchive(unittest.TestCase):
             complete = surface + runtime + provider + alarm + plan
             check_archive(apk(header, license_text, ("classes2.dex", complete)), widgets=True)
             transport = b"Ldev/andromancer/launcher/HuggingFaceTransport;"
-            check_archive(apk(header, license_text, ("classes2.dex", complete + transport)), hub=True)
+            downloader = b"Ldev/andromancer/launcher/HubDownloads;"
+            client = b"Lokhttp3/OkHttpClient;"
+            required = complete + transport + downloader + client
+            check_archive(apk(header, license_text, ("classes2.dex", required)), hub=True)
+            for marker, name in ((downloader, "HubDownloads"), (client, "OkHttpClient")):
+                with self.subTest(missing=name), self.assertRaisesRegex(ValueError, name):
+                    check_archive(apk(header, license_text, ("classes2.dex", required.replace(marker, b""))), hub=True)
+                with self.subTest(leaked=name), self.assertRaisesRegex(ValueError, name):
+                    check_archive(apk(header, license_text, ("classes2.dex", complete + marker)), widgets=True)
+            for mode, classes in (({"widgets": True}, complete), ({"hub": True}, required)):
+                with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "debug Mac endpoint"):
+                    check_archive(apk(header, license_text, ("classes2.dex", classes +
+                                      b"http://127.0.0.1:18081/v1/chat/completions")), **mode)
             with self.assertRaisesRegex(ValueError, "HuggingFaceTransport"):
                 check_archive(apk(header, license_text, ("classes2.dex", complete)), hub=True)
             for classes, mode in ((complete, {"widgets": True}),

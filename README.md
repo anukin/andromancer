@@ -17,10 +17,12 @@ Both editions include built-in rules for simple apps that work without a model. 
 
 ## Try it
 
-1. **Hub** — tap **Browse models**, review the file and choose **Download**. Try Qwen3 1.7B first for the smallest download. Keep Hub open. You can pause and resume later.
-2. **Personal** — tap **On device**, choose the matching model, then import the exact file from local storage. See [model files and checksums](docs/models.md).
-3. Once a model is ready, choose **Done → + Create → Custom design**. Describe the fields and any totals. Check the preview and choose **Create app**.
-4. To change models, tap the current choice at the top of the screen. **On device** switches back to the built-in rules.
+Choose the path for the edition you installed.
+
+- In **Hub**, tap **Browse models**, review the file and choose **Download**. Try Qwen3 1.7B first for the smallest download. Keep Hub open. You can pause and resume later.
+- In **Personal**, tap **On device**, choose the matching model, then import the exact file from local storage. See [model files and checksums](docs/models.md).
+
+Once a model is ready, choose **Done → + Create → Custom design**. Describe the fields and any totals. Check the preview and choose **Create app**. Tap the current model at the top of the screen to switch. **On device** returns to the built-in rules.
 
 Use **Linked screens** or **Build a business app** for related records. Qwen can propose fields for those workflows. Review prices, calculations and example data before relying on a design. Start with synthetic data on this prototype.
 
