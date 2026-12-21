@@ -14,12 +14,15 @@ elif [ "$#" -eq 1 ] && [ "$1" = "--a2ui-personal" ]; then
     out=build/phone/andromancer-personal-0.18.apk
 elif [ "$#" -eq 1 ] && [ "$1" = "--widgets" ]; then
     input=launcher/build/outputs/apk/personal/launcher-personal-unsigned.apk
-    out=build/phone/andromancer-personal-0.57.apk
+    out=build/phone/andromancer-personal-0.58.apk
+elif [ "$#" -eq 1 ] && [ "$1" = "--hub" ]; then
+    input=launcher/build/outputs/apk/hub/launcher-hub-unsigned.apk
+    out=build/phone/andromancer-hub-0.58.apk
 elif [ "$#" -eq 1 ] && [ "$1" = "--a2ui" ]; then
     input=launcher/build/outputs/apk/a2uiTrial/launcher-a2uiTrial-unsigned.apk
     out=build/phone/andromancer-a2ui.apk
 else
-    echo 'Usage: sh scripts/sign-personal.sh [--a2ui | --a2ui-personal | --widgets]' >&2
+    echo 'Usage: sh scripts/sign-personal.sh [--a2ui | --a2ui-personal | --widgets | --hub]' >&2
     exit 1
 fi
 [ -s "$input" ] || { echo "Build $input with -PphoneInference=true first." >&2; exit 1; }

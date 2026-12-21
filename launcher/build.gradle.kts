@@ -57,6 +57,7 @@ android {
     // The personal APK never compiles the system launcher, package monitor or alarm receiver.
     for (variant in listOf("debug", "release")) {
         sourceSets.getByName(variant).kotlin.directories.add("src/home/java")
+        sourceSets.getByName(variant).kotlin.directories.add("src/noHub/java")
     }
     if (phoneInference) {
         buildTypes.create("personal") {
@@ -69,6 +70,7 @@ android {
         sourceSets.getByName("personal").kotlin.directories.add("src/release/java")
         sourceSets.getByName("personal").kotlin.directories.add(if (a2uiPersonal) "src/a2uiTrial/java" else "src/noA2ui/java")
         sourceSets.getByName("personal").apply {
+            kotlin.directories.add("src/noHub/java")
             if (a2uiPersonal) {
                 manifest.srcFile("src/widgets/AndroidManifest.xml")
                 kotlin.directories.add("src/widgets/java")
@@ -76,6 +78,23 @@ android {
             } else {
                 kotlin.directories.add("src/noWidgets/java")
             }
+        }
+        // A separate installation. Personal never compiles the network transport.
+        if (a2uiPersonal) {
+            buildTypes.create("hub") {
+                applicationIdSuffix = ".personal.hub"
+                manifestPlaceholders["personalLabel"] = "Andromancer Hub"
+                buildConfigField("boolean", "QWEN_TRIAL", "true")
+                isDebuggable = false
+                ndk.abiFilters.add("arm64-v8a")
+            }
+            sourceSets.getByName("hub").apply {
+                kotlin.directories.addAll(listOf("src/personal/java", "src/release/java",
+                    "src/widgets/java", "src/a2uiTrial/java", "src/hubProvider/java"))
+                res.directories.addAll(listOf("src/personal/res", "src/widgets/res", "src/widgets/provider"))
+            }
+            // Exercise the same transport on the JVM without adding networking to a shipped offline APK.
+            sourceSets.getByName("testDebug").kotlin.directories.addAll(listOf("src/hub/java", "src/hubTest/java"))
         }
         // The trial has its own data directory and no Home widget provider.
         if (a2uiTrial) {
@@ -86,6 +105,7 @@ android {
                 ndk.abiFilters.add("arm64-v8a")
             }
             sourceSets.getByName("a2uiTrial").apply {
+                kotlin.directories.add("src/noHub/java")
                 manifest.srcFile("src/personal/AndroidManifest.xml")
                 res.directories.add("src/personal/res")
                 kotlin.directories.addAll(listOf("src/personal/java", "src/release/java", "src/noWidgets/java"))
@@ -108,11 +128,11 @@ android {
     }
 }
 
-if (a2uiPersonal) {
-    androidComponents.onVariants(androidComponents.selector().withBuildType("personal")) { variant ->
+if (a2uiPersonal) for (edition in listOf("personal", "hub")) {
+    androidComponents.onVariants(androidComponents.selector().withBuildType(edition)) { variant ->
         variant.outputs.forEach { output ->
-            output.versionCode.set(56)
-            output.versionName.set("0.57-personal")
+            output.versionCode.set(57)
+            output.versionName.set("0.58-$edition")
         }
     }
 }
@@ -136,12 +156,13 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     debugImplementation("com.squareup.okhttp3:okhttp:4.12.0")
+    if (a2uiPersonal) add("hubImplementation", "com.squareup.okhttp3:okhttp:4.12.0")
     if (a2uiPreview || interactive) {
         val version = "1.0.0-alpha03"
         val targets = buildList {
             add("debug")
             if (a2uiTrial && phoneInference) add("a2uiTrial")
-            if (a2uiPersonal) add("personal")
+            if (a2uiPersonal) addAll(listOf("personal", "hub"))
         }
         for (target in targets) {
             for (artifact in listOf("compose-runtime", "compose-ui")) {

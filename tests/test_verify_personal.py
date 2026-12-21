@@ -27,6 +27,7 @@ ANDROIDX = """
       android:protectionLevel="0x2" />
   <uses-permission android:name="dev.andromancer.launcher.personal.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
 """
+INTERNET_PERMISSION = '<uses-permission android:name="android.permission.INTERNET"/>'
 
 
 TABLE = """    resource 0x7f080010 string/appointment_widget
@@ -71,19 +72,19 @@ class PersonalManifest(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_widget_xml(legacy, refs)
         check_widget_xml(WIDGET_XML, refs)
-        version = 'android:versionCode="56" android:versionName="0.57-personal"'
+        version = 'android:versionCode="57" android:versionName="0.58-personal"'
         valid = (MANIFEST.replace("<manifest ", "<manifest " + version + " ")
                  .replace("</manifest>", ANDROIDX + "</manifest>")
                  .replace("</application>", RECEIVER + "</application>"))
         check_manifest(valid, widgets=True, refs=refs)
         for invalid in (
-            valid.replace("0.57", "0.56"), valid.replace("AppointmentWidget", "ScheduleReceiver"),
+            valid.replace("0.58", "0.57"), valid.replace("AppointmentWidget", "ScheduleReceiver"),
             valid.replace('exported="false"', 'exported="true"'), valid.replace("TIME_SET", "BOOT_COMPLETED"),
             valid.replace("MY_PACKAGE_REPLACED", "TIME_SET"), valid.replace("@ref/0x7f0b0022", "@ref/0x7f0b0023"),
             valid.replace(RECEIVER, ""), valid.replace(RECEIVER, RECEIVER * 2),
             valid.replace("</receiver>", "<receiver/></receiver>"),
             valid.replace("</application>", "<service/></application>"),
-            valid.replace("</manifest>", '<uses-permission android:name="android.permission.INTERNET"/></manifest>'),
+            valid.replace("</manifest>", INTERNET_PERMISSION + "</manifest>"),
         ):
             with self.subTest(xml=invalid), self.assertRaises(ValueError):
                 check_manifest(invalid, widgets=True, refs=refs)
@@ -105,6 +106,36 @@ class PersonalManifest(unittest.TestCase):
         ):
             with self.subTest(xml=invalid), self.assertRaises(ValueError):
                 check_widget_xml(invalid, refs)
+
+    def test_hub_requires_one_internet_permission_with_or_without_androidx(self):
+        refs, _ = widget_resources(TABLE)
+        version = 'android:versionCode="57" android:versionName="0.58-hub"'
+        hub = (MANIFEST.replace("launcher.personal", "launcher.personal.hub")
+               .replace("<manifest ", "<manifest " + version + " ")
+               .replace("</application>", RECEIVER + "</application>"))
+        for pair in ("", ANDROIDX.replace("personal.DYNAMIC", "personal.hub.DYNAMIC")):
+            with self.subTest(androidx=bool(pair)):
+                valid = hub.replace("</manifest>", pair + INTERNET_PERMISSION + "</manifest>")
+                check_manifest(valid, hub=True, refs=refs)
+                for permission in ("", INTERNET_PERMISSION * 2,
+                                   INTERNET_PERMISSION + INTERNET_PERMISSION.replace("INTERNET", "ACCESS_NETWORK_STATE"),
+                                   INTERNET_PERMISSION.replace("/>", ' android:maxSdkVersion="28"/>'),
+                                   INTERNET_PERMISSION.replace("uses-permission", "uses-permission-sdk-23")):
+                    with self.subTest(permission=permission), self.assertRaises(ValueError):
+                        check_manifest(valid.replace(INTERNET_PERMISSION, permission), hub=True, refs=refs)
+                for invalid in (valid.replace("0.58-hub", "0.58-personal"), valid.replace('versionCode="57"', 'versionCode="56"'),
+                                valid.replace("launcher.personal.hub", "launcher.personal"), valid.replace(RECEIVER, ""),
+                                valid.replace('usesCleartextTraffic="false"', 'usesCleartextTraffic="true"'),
+                                valid.replace('allowBackup="false"', 'allowBackup="true"')):
+                    with self.subTest(xml=invalid), self.assertRaises(ValueError):
+                        check_manifest(invalid, hub=True, refs=refs)
+                for mode in ({}, {"widgets": True}, {"a2ui": True}, {"hub": True, "widgets": True}):
+                    with self.subTest(mode=mode), self.assertRaises(ValueError):
+                        check_manifest(valid, refs=refs, **mode)
+
+        invalid_pair = hub.replace("</manifest>", INTERNET_PERMISSION + ANDROIDX + "</manifest>")
+        with self.assertRaisesRegex(ValueError, "Unexpected permissions"):
+            check_manifest(invalid_pair, hub=True, refs=refs)
 
     def test_personal_upgrade_keeps_the_package_and_is_checked_separately(self):
         version = 'android:versionCode="17" android:versionName="0.18-personal"'
@@ -228,6 +259,16 @@ class PersonalArchive(unittest.TestCase):
             plan = b"Ldev/andromancer/launcher/WidgetRefreshPlan;"
             complete = surface + runtime + provider + alarm + plan
             check_archive(apk(header, license_text, ("classes2.dex", complete)), widgets=True)
+            transport = b"Ldev/andromancer/launcher/HuggingFaceTransport;"
+            check_archive(apk(header, license_text, ("classes2.dex", complete + transport)), hub=True)
+            with self.assertRaisesRegex(ValueError, "HuggingFaceTransport"):
+                check_archive(apk(header, license_text, ("classes2.dex", complete)), hub=True)
+            for classes, mode in ((complete, {"widgets": True}),
+                                  (surface + runtime, {"a2ui": True}), (b"", {})):
+                with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "HuggingFaceTransport"):
+                    check_archive(apk(header, license_text, ("classes2.dex", classes + transport)), **mode)
+            with self.assertRaisesRegex(ValueError, "model"):
+                check_archive(apk(header, license_text, ("assets/unexpected.GGUF", b"GGUF")), hub=True)
             for part in (alarm, plan):
                 name = part.split(b"/")[-1].rstrip(b";").decode()
                 with self.subTest(missing=name), self.assertRaisesRegex(ValueError, name):

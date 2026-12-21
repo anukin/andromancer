@@ -14,8 +14,7 @@ internal class ModelSelection(private val preferences: SharedPreferences) {
 
     fun restore(context: Context): PhoneModel? = restore { model ->
         // Only a cheap availability check. Inference rechecks the opened file's full digest.
-        val file = model.file(context)
-        file.isFile && file.length() == model.size && LocalInference.available
+        model.isPresent(context) && LocalInference.available
     }
 
     internal fun restore(available: (PhoneModel) -> Boolean): PhoneModel? {

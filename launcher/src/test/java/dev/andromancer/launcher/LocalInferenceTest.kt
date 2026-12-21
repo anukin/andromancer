@@ -22,7 +22,9 @@ class LocalInferenceTest {
     @Test fun onlyOptedInBuildsExposeTheSeparateQwen3Import() {
         val droid = PhoneModel.DROID
         val qwen = PhoneModel.QWEN3
-        val expected = if (BuildConfig.QWEN_TRIAL) listOf(droid, qwen) else listOf(droid)
+        val expected = if (BuildConfig.QWEN_TRIAL) listOf(
+            droid, qwen, PhoneModel.QWEN3_1_7B, PhoneModel.QWEN3_4B, PhoneModel.QWEN3_8B_HF,
+        ) else listOf(droid)
         assertEquals(expected, PhoneModel.enabled)
         assertEquals("droidsenior.gguf", droid.filename)
         assertEquals("qwen3-8b.gguf", qwen.filename)

@@ -67,7 +67,7 @@ internal fun SalonPricingExample(work: Workspace) {
 
 @Composable
 internal fun LinkedEditor(work: Workspace, initial: Definition?, review: (Definition?) -> Unit,
-    save: (Definition) -> Unit, close: () -> Unit, message: String?, fromModel: Boolean = false) {
+    save: (Definition) -> Unit, close: () -> Unit, message: String?, generatedBy: PhoneModel? = null) {
     val initialSpec = initial?.linked
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var parents by remember { mutableStateOf(initialSpec?.parents ?: "") }
@@ -100,8 +100,8 @@ internal fun LinkedEditor(work: Workspace, initial: Definition?, review: (Defini
             val design = candidate
             val spec = design?.linked
             if (design != null && spec != null) {
-                if (fromModel && design === initial) {
-                    Text("Qwen3 8B · Checks passed", color = Mint)
+                if (generatedBy != null && design === initial) {
+                    Text("${generatedBy.label} · Checks passed", color = Mint)
                 }
                 ToolCard {
                     Text(design.title, fontSize = 23.sp, color = White, fontWeight = FontWeight.SemiBold)
