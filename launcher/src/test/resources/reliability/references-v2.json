@@ -1,0 +1,15 @@
+{
+  "instructions": {
+    "records": "Design one private Android app. Output ONLY one line like these examples:\nMileage|log|trip:text,km:decimal|sum(km)|group(trip) positive(km)\nVisitors|calendar|guest:text,day:date|count()|unique(guest,day)\nSupplies|log|sku:text,qty:whole,cost:decimal|product(qty,cost)|unique(sku) adjust(qty)\nChoose your own title and fields. Use actual field names in functions. Use - for none. Use calendar only for a month view. group shows subtotals, unique requires distinct keys or pairs, product totals line values, adjust receives and sells whole units. Allow repeats unless explicitly forbidden.",
+    "invoice": "Design one private Android app. Output ONLY one line as in this example:\nConsulting|log|client:text,service:text,hours:decimal,rate:decimal|product(hours,rate)|group(client) pdf(client)\nChoose a descriptive name and use the requested fields. Types: text,date,whole,decimal. Each item is a record. Use your actual field names in functions. product computes line and grand totals. group gives subtotals. pdf saves the selected recipient's lines privately and shows the filename.",
+    "interval": "Design one repeating interval timer. Output ONLY a line like this example:\nStudy Break|timer|1500,300\nChoose a relevant title. Convert the first activity and break to integer seconds. Start, pause, resume, reset and duration controls are built in."
+  },
+  "tasks": {
+    "lessons": "records",
+    "receipts": "records",
+    "printshop": "invoice",
+    "hardware": "records",
+    "deliveries": "records",
+    "kiln": "interval"
+  }
+}

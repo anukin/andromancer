@@ -1,0 +1,10 @@
+<resources>
+    <string name="appointment_widget">Andromancer</string>
+    <string name="agenda_title">Appointments</string>
+    <string name="appointment_count">Today</string>
+    <string name="appointment_next">Next</string>
+    <string name="appointment_refresh">Refresh appointments</string>
+    <string name="appointment_inactive">Inactive · Remove this card from Home</string>
+    <string name="appointment_placeholder">—</string>
+    <string name="metric_refresh">Refresh count</string>
+</resources>

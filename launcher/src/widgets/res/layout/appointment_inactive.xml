@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_surface" android:padding="16dp"
+    android:gravity="center_vertical" android:orientation="vertical">
+    <TextView android:id="@+id/inactive_title" android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center_vertical"
+        android:text="@string/agenda_title" android:textColor="#C3F8AB"
+        android:includeFontPadding="false" android:maxLines="1" android:textStyle="bold"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12dp" android:autoSizeMaxTextSize="19sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="40dp"
+        android:layout_marginTop="4dp" android:text="@string/appointment_inactive"
+        android:textColor="#D6E4E5" android:includeFontPadding="false" android:maxLines="2"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="13sp" />
+</LinearLayout>

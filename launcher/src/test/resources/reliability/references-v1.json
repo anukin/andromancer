@@ -1,0 +1,15 @@
+{
+  "instructions": {
+    "records": "Design one private Android app. Return only:\nTitle|log|field:type,field:type|metrics|rules\nUse calendar instead of log for a month view with a date. Use lowercase names. Types: text,date,whole,decimal. Use - for none, spaces between functions and actual field names. Storage, editing and search are built in.\nMetrics: count() sum(amount) product(units,price) for total value.\nRules: group(name) for subtotals, positive(amount), adjust(units) to receive and sell whole units, unique(code) or unique(name,day) for a distinct pair. Only require uniqueness when requested.",
+    "invoice": "Design one offline invoice app. Output only:\nTitle|log|field:type,field:type|metrics|rules\nUse lowercase names and just the requested inputs. Types: text,date,whole,decimal. Each line is a record. Identify customer and description with text, quantity and unit price with numbers.\nproduct(qty,price) computes line and grand totals. pdf(customer) saves a private PDF and shows the filename. group(customer) shows subtotals. Use actual field names. Separate rules by spaces. No editable totals.",
+    "interval": "Design a repeating interval timer. Return only Title|timer|work,break with a descriptive title and two positive integer durations in seconds. Start, pause, resume, reset and duration controls are built in."
+  },
+  "tasks": {
+    "lessons": "records",
+    "receipts": "records",
+    "printshop": "invoice",
+    "hardware": "records",
+    "deliveries": "records",
+    "kiln": "interval"
+  }
+}

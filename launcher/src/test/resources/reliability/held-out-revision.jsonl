@@ -1,0 +1,3 @@
+{"case": "deliveries", "prompt_sha256": "853a3b35669eb7af3ad795d5e628c5cf65a6fe1c93ba540c6e3519db596f6a30", "design": "Delivery|calendar|driver:text,date:date,route:text|count()|group(date) unique(driver,date) adjust(date)", "ms": 1363}
+{"case": "donations", "prompt_sha256": "c003367e9d18e4981602578d1c96ebc7081c51dab4bc95e02eab5f314575f4d5", "design": "Donor Log|log|donor:text,amount:decimal|sum(amount) remaining(budget,amount)|unique(donor) group(donor) positive(amount)", "ms": 1654}
+{"case": "pottery", "prompt_sha256": "a5eb9de23766181372b25c4a93edb7a8c116f1ad4785ab5c6bea168ee041241b", "design": "Pottery Inventory|log|piece:text,quantity:whole,price:decimal|sum(quantity) sum(price)|positive(quantity) adjust(quantity)", "ms": 1607}

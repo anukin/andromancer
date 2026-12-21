@@ -1,0 +1,6 @@
+{"case": "lessons", "prompt_sha256": "aee02076f676a62b7359af6e6eae0d7aab5e07aaed246fe7349906e174e48ec4", "design": "Student Lessons|log|name:text,date:date,fee:decimal|sum(fee) count()|unique(name,date) positive(fee)", "ms": 1632}
+{"case": "receipts", "prompt_sha256": "34d4731ecc526f735c02a38480aed6d2084699c97c014606969d5f5e91433e42", "design": "Supplier Log|log|supplier:text,receipt:text,amount:decimal|sum(amount)|unique(receipt,supplier)", "ms": 1510}
+{"case": "printshop", "prompt_sha256": "9359bcd4c1eb27d2da98ac9b2b2fdd5d452eeef154649ce6f71c5ae80c07490e", "design": "Invoice Tracker|log|customer:text,job:text,copies:whole,price:decimal|sum(copies) sum(price) sum(copies) sum(price)|unique(customer) pdf(customer)", "ms": 1775}
+{"case": "hardware", "prompt_sha256": "ca69e9fb5ceb9628cfbb3cee343cece482436085e902618971ce102ee4950238", "design": "Inventory Tracker|log|part:text,units:whole,cost:decimal|sum(units) sum(cost) product(units,cost)|adjust(units) unique(part)", "ms": 1714}
+{"case": "deliveries", "prompt_sha256": "803fcfa6a90c8fe31692bb147a9632de9273e1c477ef1502c778f422bb96a9a5", "design": "Dispatch Calendar|calendar|driver:text,date:date|count()|unique(driver,date)", "ms": 1376}
+{"case": "kiln", "prompt_sha256": "54ff0aeb2e226d74d162e256e16cc647d0b3246bd1ecbae4f066686c2a9ed2ac", "design": "Workshop Timer|timer|1500,300", "ms": 1380}

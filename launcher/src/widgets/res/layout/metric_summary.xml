@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/agenda_open" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:background="@drawable/widget_surface"
+    android:gravity="center_vertical" android:paddingStart="14dp" android:paddingEnd="4dp">
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView android:id="@+id/metric_label" android:layout_width="match_parent" android:layout_height="21dp"
+            android:textColor="#D6E4E5" android:maxLines="1" android:includeFontPadding="false"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="16sp" />
+        <TextView android:id="@id/agenda_count" android:layout_width="match_parent" android:layout_height="40dp"
+            android:textColor="#C3F8AB" android:maxLines="1" android:textStyle="bold" android:includeFontPadding="false"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14dp" android:autoSizeMaxTextSize="34sp" />
+        <TextView android:id="@id/agenda_observed" android:layout_width="match_parent" android:layout_height="19dp"
+            android:textColor="#BACECE" android:maxLines="1" android:includeFontPadding="false"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9dp" android:autoSizeMaxTextSize="13sp" />
+    </LinearLayout>
+    <ImageButton android:id="@id/agenda_refresh" android:layout_width="48dp" android:layout_height="48dp"
+        android:src="@drawable/widget_refresh" android:contentDescription="@string/metric_refresh"
+        android:background="@android:color/transparent" />
+</LinearLayout>

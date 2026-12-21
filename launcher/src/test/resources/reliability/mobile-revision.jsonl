@@ -1,0 +1,3 @@
+{"case": "lessons", "prompt_sha256": "ff4522a206f0b54170bb517f6846ab4b718bdeb1574108b88db40e5671767db1", "design": "GuitarLessons|log|student:text,date:date,fee:decimal|sum(fee)|group(student) unique(student,date) adjust(fee)", "ms": 1533}
+{"case": "receipts", "prompt_sha256": "3e84ecd9fe1904f99ca10b5aee01b6c2fe9a17f60f62c524db9a02a21a11f869", "design": "Supplies|log|supplier:text,receipt:text,amount:decimal|sum(amount)|unique(supplier,receipt) adjust(amount)", "ms": 1418}
+{"case": "printshop", "prompt_sha256": "95729e6fc91b45f8506124dc95fa3b972ca6f9ba8b33c24f8643ceb27be3464e", "design": "PrintShopInvoice|log|customer:text,date:date,description:text,copies:whole,price:decimal,line_total:decimal|product(copies,price)|group(customer) pdf(customer)", "ms": 1566}

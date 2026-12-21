@@ -1,0 +1,1 @@
+{"case": "printshop", "prompt_sha256": "eca1cc0cdc7e415995ac29f11448a5b5e3118ca0995f7ab5f923fa791c353f64", "design": "Invoice Tracker|log|customer:text,job:text,copies:whole,price:decimal|sum(copies) sum(price) sum(copies) sum(price)|unique(customer) pdf(customer)", "ms": 1942}

@@ -1,0 +1,8 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/appointment_inactive"
+    android:minWidth="180dp"
+    android:minHeight="102dp"
+    android:resizeMode="horizontal"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="hide_from_picker"
+    android:updatePeriodMillis="0" />

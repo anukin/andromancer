@@ -1,0 +1,48 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/agenda_open" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/widget_surface"
+    android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="2dp">
+    <!-- Bound the minimum in the card's fixed space. The sp ceiling still follows font scale. -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="21dp"
+                android:text="@string/agenda_title" android:textColor="#F4F9F9"
+                android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="16sp" />
+            <TextView android:id="@id/agenda_observed" android:layout_width="match_parent" android:layout_height="17dp"
+                android:text="@string/appointment_placeholder" android:textColor="#BACECE"
+                android:maxLines="1" android:includeFontPadding="false"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="13sp" />
+        </LinearLayout>
+        <ImageButton android:id="@id/agenda_refresh" android:layout_width="48dp"
+            android:layout_height="48dp" android:src="@drawable/widget_refresh"
+            android:contentDescription="@string/appointment_refresh" android:background="@android:color/transparent" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="50dp"
+        android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="4"
+            android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="16dp"
+                android:text="@string/appointment_count" android:textColor="#D6E4E5" android:includeFontPadding="false"
+                android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp"
+                android:autoSizeMaxTextSize="13sp" />
+            <TextView android:id="@id/agenda_count" android:layout_width="match_parent"
+                android:layout_height="33dp" android:includeFontPadding="false" android:maxLines="1"
+                android:text="@string/appointment_placeholder" android:textColor="#C3F8AB" android:textStyle="bold"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="16dp" android:autoSizeMaxTextSize="28sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="6"
+            android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="16dp"
+                android:text="@string/appointment_next" android:textColor="#D6E4E5" android:includeFontPadding="false"
+                android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp"
+                android:autoSizeMaxTextSize="13sp" />
+            <TextView android:id="@id/agenda_next" android:layout_width="match_parent"
+                android:layout_height="33dp" android:includeFontPadding="false" android:maxLines="1"
+                android:text="@string/appointment_placeholder" android:textColor="#FFFFFF" android:textStyle="bold"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="16dp" android:autoSizeMaxTextSize="26sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,118 @@
+[
+  {
+    "key": "salon",
+    "title": "Fern",
+    "owners": "Clients",
+    "entries": "Visits",
+    "description": "Build a salon app called Fern. Track clients and visits with a fee. Give 10 percent off every second completed visit. Create invoices automatically. Record partial payments and refunds. Show weekly earnings. Export receipts as PDFs.",
+    "open": "Design a business app for a hair salon that bills a fee for each haircut.",
+    "firstLabel": "Cut",
+    "secondLabel": "Trim",
+    "firstInputs": {
+      "fee": "70"
+    },
+    "secondInputs": {
+      "fee": "70"
+    },
+    "firstDue": "70.00",
+    "secondDue": "63.00",
+    "total": "133.00",
+    "discount": "10.00",
+    "automated": true,
+    "related": ""
+  },
+  {
+    "key": "grocery",
+    "title": "Millet",
+    "owners": "Shoppers",
+    "entries": "Sales",
+    "description": "Build a grocery app called Millet. Track shoppers and sales with quantity and price. Keep invoices. Record payments. Show weekly sales and amounts by product. Export invoices as PDFs.",
+    "open": "Design a business app for a small grocery shop selling produce by quantity and price.",
+    "firstLabel": "Apples",
+    "secondLabel": "Oranges",
+    "firstInputs": {
+      "quantity": "3",
+      "price": "2.45"
+    },
+    "secondInputs": {
+      "quantity": "5",
+      "price": "3.10"
+    },
+    "firstDue": "7.35",
+    "secondDue": "15.50",
+    "total": "22.85",
+    "discount": "",
+    "automated": false,
+    "related": ""
+  },
+  {
+    "key": "workshop",
+    "title": "Atlas",
+    "owners": "Customers",
+    "entries": "Jobs",
+    "description": "Create an auto workshop app called Atlas. Track customers and jobs with a fee. Keep invoices. Record payments. Show weekly earnings. Add a list called Parts under Jobs with item, quantity and price. Total quantity times price per job.",
+    "open": "Design a business app for an auto repair shop charging a fee for each repair.",
+    "firstLabel": "Brakes",
+    "secondLabel": "Lights",
+    "firstInputs": {
+      "fee": "87.50"
+    },
+    "secondInputs": {
+      "fee": "32.50"
+    },
+    "firstDue": "87.50",
+    "secondDue": "32.50",
+    "total": "120.00",
+    "discount": "",
+    "automated": false,
+    "related": "Parts"
+  },
+  {
+    "key": "tutoring",
+    "title": "Chalk",
+    "owners": "Students",
+    "entries": "Lessons",
+    "description": "Build a tutoring centre app called Chalk. Track students and lessons with hours and rate. Create invoices automatically. Track partial payments. Show weekly earnings.",
+    "open": "Design a business app for a tutoring centre charging by hours and rate.",
+    "firstLabel": "Algebra",
+    "secondLabel": "Geometry",
+    "firstInputs": {
+      "hours": "1.5",
+      "rate": "30.25"
+    },
+    "secondInputs": {
+      "hours": "2",
+      "rate": "30.25"
+    },
+    "firstDue": "45.38",
+    "secondDue": "60.50",
+    "total": "105.88",
+    "discount": "",
+    "automated": true,
+    "related": ""
+  },
+  {
+    "key": "bakery",
+    "title": "Clover",
+    "owners": "Buyers",
+    "entries": "Orders",
+    "description": "Build a home bakery app called Clover. Track buyers and orders with quantity and price. Give 5 percent off every second completed order. Create invoices automatically. Record payments and refunds. Show weekly earnings. Add a list called Batches under Orders with code and date.",
+    "open": "Design a business app for a home bakery selling cakes by quantity and price.",
+    "firstLabel": "Buns",
+    "secondLabel": "Loaves",
+    "firstInputs": {
+      "quantity": "4",
+      "price": "3"
+    },
+    "secondInputs": {
+      "quantity": "6",
+      "price": "4.25"
+    },
+    "firstDue": "12.00",
+    "secondDue": "24.22",
+    "total": "36.22",
+    "discount": "5.00",
+    "automated": true,
+    "related": "Batches"
+  }
+]

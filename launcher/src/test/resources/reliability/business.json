@@ -1,0 +1,9 @@
+{
+  "lessons": "I teach guitar. Record each student's name, lesson date and fee. A student can take two lessons at the same rate on one day. Show what each student paid and the overall total. Reject zero fees.",
+  "receipts": "I buy supplies from the same wholesaler often. Save the supplier, receipt number and amount. Only reject duplicate receipt numbers within the same supplier. Show the total I spent.",
+  "printshop": "Make a print shop invoice app. For each customer, let me enter several print jobs with a description, whole number of copies and price per copy. Save a private PDF for just that customer with line totals and the amount due.",
+  "hardware": "Track my shop's inventory by unique part code, units on hand and unit cost. Let me receive and sell whole units and show the value of all stock, including when one part sells out.",
+  "deliveries": "Give me a monthly dispatch calendar. Record the driver and delivery date. Several drivers can work on a day, but a driver can only be booked once that day.",
+  "kiln": "Set up a repeating workshop timer for 2 minutes 15 seconds of polishing followed by 45 seconds of cooling. Include pause, resume and reset.",
+  "sms": "When I log a shipment, automatically send the tracking number to the customer's phone by SMS. I need the message sent without another tap."
+}

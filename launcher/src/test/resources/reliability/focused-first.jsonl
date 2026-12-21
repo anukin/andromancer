@@ -1,0 +1,6 @@
+{"case": "lessons", "prompt_sha256": "40ec5121ca7dea3923b92abb020b0a35975013ec7bfe75babf86305ffdda929b", "design": "Guitar Lessons|log|student:text,date:date,fee:decimal|sum(fee)|group(student) positive(fee)", "ms": 1320}
+{"case": "receipts", "prompt_sha256": "242a02ae4526f89d224062fa7e0ffe95da0ee8d62dc5c14cadc3f4ba1b08eb9f", "design": "Supplies|log|supplier:text,receipt:text,amount:decimal|sum(amount)|unique(supplier,receipt)", "ms": 1288}
+{"case": "printshop", "prompt_sha256": "70452c07381d65fc911679193b6c3e82ca139e14bc857ad6bb209255f884d35e", "design": "PrintShop|log|client:text,job:text,copies:whole,price:decimal|product(copies,price)|group(client) pdf(client)", "ms": 1381}
+{"case": "hardware", "prompt_sha256": "0107826c86ea143e2cacceba18351e167d878d4350ff965e12d50a94e34b4bca", "design": "Inventory|log|part:text,qty:whole,cost:decimal|product(qty,cost)|unique(part) adjust(qty)", "ms": 1383}
+{"case": "deliveries", "prompt_sha256": "a29d08321cb4729e9182f2b0f4df2e488fee23a7d70e26eb6f6c3676311f7c14", "design": "Dispatches|calendar|driver:text,day:date|count()|group(driver) unique(driver,day)", "ms": 1261}
+{"case": "kiln", "prompt_sha256": "505ff7bbc2d6a9aaf2720ef0d584076b82b1a18552c956e3418c466b31cf382d", "design": "Polishing|timer|135,45", "ms": 1006}

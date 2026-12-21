@@ -1,0 +1,50 @@
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/agenda_open" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_surface"
+    android:paddingStart="16dp" android:paddingTop="8dp" android:paddingEnd="4dp" android:paddingBottom="6dp">
+    <LinearLayout android:id="@+id/agenda_header" android:layout_alignParentTop="true"
+        android:layout_width="match_parent" android:layout_height="48dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="32dp" android:gravity="center_vertical" android:text="@string/agenda_title"
+            android:textStyle="bold" android:maxLines="1"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="18sp"
+            android:textColor="#F4F9F9" />
+        <ImageButton android:id="@+id/agenda_refresh" android:layout_width="48dp"
+            android:layout_height="match_parent" android:src="@drawable/widget_refresh"
+            android:contentDescription="@string/appointment_refresh" android:background="@android:color/transparent" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:layout_below="@id/agenda_header" android:layout_above="@+id/agenda_observed"
+        android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="4" android:paddingStart="0dp" android:paddingEnd="5dp" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="19dp"
+                android:text="@string/appointment_count" android:maxLines="1"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="14sp"
+                android:includeFontPadding="false" android:textColor="#D6E4E5" />
+            <TextView android:id="@+id/agenda_count" android:layout_width="match_parent"
+                android:layout_height="48dp" android:gravity="center_vertical" android:includeFontPadding="false"
+                android:text="@string/appointment_placeholder" android:maxLines="1"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="16dp" android:autoSizeMaxTextSize="42sp"
+                android:textStyle="bold" android:textColor="#C3F8AB" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="6" android:paddingStart="0dp" android:paddingEnd="10dp" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="19dp"
+                android:text="@string/appointment_next" android:maxLines="1"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="14sp"
+                android:includeFontPadding="false" android:textColor="#D6E4E5" />
+            <TextView android:id="@+id/agenda_next" android:layout_width="match_parent"
+                android:layout_height="48dp" android:gravity="center_vertical" android:includeFontPadding="false"
+                android:text="@string/appointment_placeholder" android:maxLines="1"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="16dp" android:autoSizeMaxTextSize="36sp"
+                android:textStyle="bold" android:textColor="#FFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@id/agenda_observed" android:layout_width="match_parent" android:layout_alignParentBottom="true"
+        android:layout_height="26dp" android:includeFontPadding="false" android:paddingBottom="7dp" android:paddingStart="0dp" android:paddingEnd="10dp"
+        android:text="@string/appointment_placeholder" android:maxLines="1"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="13sp"
+        android:textColor="#BACECE" />
+</RelativeLayout>
