@@ -186,11 +186,17 @@ def check_archive(apk, *, a2ui=False, widgets=False, hub=False):
             raise ValueError("Unexpected debug Mac endpoint")
         if any(b"Landroidx/a2ui/" in data for data in dex) != a2ui:
             raise ValueError("Unexpected AndroidX A2UI dependency set")
-        with archive.open("lib/arm64-v8a/libandromancer.so") as library:
-            header = library.read(20)
+        native = archive.read("lib/arm64-v8a/libandromancer.so")
+        header = native[:20]
         # ELF64, little-endian, shared object (3), EM_AARCH64 (183).
         if header[:6] != b"\x7fELF\x02\x01" or header[16:20] != b"\x03\x00\xb7\x00":
             raise ValueError("Expected an ARM64 inference library")
+        checkout = os.fsencode(Path(__file__).resolve().parents[1]) + b"/"
+        if re.search(rb"/(?:Users|home)/[^/\0]+/", native) or checkout in native:
+            raise ValueError("Local build path in inference library. Rebuild with scripts/build-inference.sh.")
+        # Catch a dependency that took its version from the enclosing Andromancer checkout.
+        if b"\x004762ad7\x00" not in native or b"\x000.0.6000\x00" not in native:
+            raise ValueError("Unexpected llama.cpp build version. Rebuild with scripts/build-inference.sh.")
         if hashlib.sha256(archive.read("assets/llama-license.txt")).hexdigest() != LICENSE_SHA256:
             raise ValueError("Unexpected llama.cpp b6000 license")
 

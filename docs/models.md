@@ -17,6 +17,19 @@ Space estimates include 512 MiB of headroom and round up to the next tenth of a 
 
 The original Qwen3 8B import is a separate 5,225,374,496-byte file. Select **Qwen3 8B · HF** for the smaller Hugging Face artifact. The two versions have different checksums and storage slots. An existing selection in Personal remains valid across an in-place update with the same signing key.
 
+## What you can try offline
+
+These examples ran in Hub on an Android 15 ARM64 emulator with networking disabled after the downloads. They are individual trials with synthetic records. Results can vary with a different request or device.
+
+| Model | Request | Result after an app restart |
+| --- | --- | --- |
+| Qwen3 1.7B | Track period starts and estimate the next date. Prevent duplicate dates. | A tracker called Monitoring used two dates 28 days apart to estimate the next date. |
+| Qwen3 4B | Create a reading journal with title author and pages read. Show the total pages read. | Two entries of 32 and 17 pages totaled 49. |
+| DroidSenior 7B | The same reading journal request | A separate journal with the same title totaled 36 pages from entries of 23 and 13. |
+| Qwen3 8B · HF | Make an expense tracker with date category and amount. Show the total amount. | An Overview tab showed 15.75 for entries of 12.50 and 3.25. |
+
+If the preview has tabs, open **Add** to enter a record. A successful preview means the design passed the app’s checks. Verify the fields and calculations yourself before entering real data.
+
 ### SHA-256
 
 ```text

@@ -224,6 +224,7 @@ class PersonalManifest(unittest.TestCase):
 class PersonalArchive(unittest.TestCase):
     def test_native_architecture_and_license(self):
         header = b"\x7fELF\x02\x01" + bytes(10) + b"\x03\x00\xb7\x00"
+        header += b"\x004762ad7\x000.0.6000\x00"
         license_text = b"fixture"
 
         def apk(library, license_data, extra=None):
@@ -270,6 +271,17 @@ class PersonalArchive(unittest.TestCase):
                 with self.subTest(leaked=name), self.assertRaisesRegex(ValueError, name):
                     check_archive(apk(header, license_text, ("classes2.dex", complete + marker)), widgets=True)
             for mode, classes in (({"widgets": True}, complete), ({"hub": True}, required)):
+                # Keep useful source locations while rejecting developer-specific build paths.
+                location = b"llama.cpp-b6000/src/llama.cpp\0"
+                extra = ("classes2.dex", classes)
+                check_archive(apk(header + location, license_text, extra), **mode)
+                for expected, local in ((b"4762ad7", b"abcdef0"), (b"0.0.6000", b"0.0.22")):
+                    with self.subTest(mode=mode, metadata=expected), self.assertRaisesRegex(ValueError, "build version"):
+                        check_archive(apk(header.replace(expected, local), license_text, extra), **mode)
+                for directory in (b"Users", b"home"):
+                    absolute = b"/" + directory + b"/example/project/.local/inference/" + location
+                    with self.subTest(mode=mode, directory=directory), self.assertRaisesRegex(ValueError, "build path"):
+                        check_archive(apk(header + absolute, license_text, extra), **mode)
                 with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "debug Mac endpoint"):
                     check_archive(apk(header, license_text, ("classes2.dex", classes +
                                       b"http://127.0.0.1:18081/v1/chat/completions")), **mode)

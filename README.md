@@ -44,6 +44,8 @@ sh scripts/sign-personal.sh --hub
 
 The first build downloads a pinned llama.cpp archive and Gradle dependencies. The signing script creates a local trial key in `.local/personal-signing/`, verifies the signed package and writes `build/phone/andromancer-personal-0.58.apk` or `build/phone/andromancer-hub-0.58.apk`. Keep the key private and reuse it for updates. These commands leave installation to you.
 
+When upgrading an older checkout, rebuild the inference library before signing. The verifier checks that native diagnostics use relative source paths and report the pinned llama.cpp version. On Apple Silicon the upstream ARM feature probe can print `unknown target CPU 'armv8-a'` while cross-compiling. Check the build exit code and the signed archive verification.
+
 For a JVM-only check without native inference, use `./gradlew :launcher:testDebugUnitTest` with Android SDK Platform 36 installed. Debug builds include experimental Home and Mac developer tools. The two editions above exclude those tools.
 
 ## How it works
