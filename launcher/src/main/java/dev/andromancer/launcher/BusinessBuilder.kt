@@ -25,6 +25,7 @@ internal data class BusinessDraft(
     val design: Definition, val model: Boolean,
     val confirmEligibility: Boolean = false, val corrections: List<String> = emptyList(),
     val examples: Record = emptyMap(),
+    val generatedBy: PhoneModel? = null,
 )
 
 /** One visible, disposable proposal. Late results cannot replace an edited or dismissed request. */
@@ -91,9 +92,11 @@ internal class BusinessBuilder(initial: String = "", model: PhoneModel? = null) 
     var clarification by mutableStateOf<BusinessConversation?>(null)
         private set
     private var earlier = emptyList<BusinessConversation>()
+    // Pin the choice across clarification turns, including when editing an earlier answer.
+    private var selectedModel = model?.takeIf { it.isQwen }
 
     init {
-        if (initial.isNotBlank()) prepare(model == PhoneModel.QWEN3)
+        if (initial.isNotBlank()) prepare(selectedModel != null)
     }
 
     fun revise(text: String) {
@@ -138,6 +141,7 @@ internal class BusinessBuilder(initial: String = "", model: PhoneModel? = null) 
     private fun continueWith(turn: BusinessConversation) {
         when {
             turn.question != null -> clarification = turn
+            turn.useModel && selectedModel == null -> issue = "Select a Qwen3 model or use the built-in draft."
             turn.useModel -> generating = BusinessPlanner(turn.brief)
             else -> draft = BusinessDraft(turn.brief.design(turn.brief.localOutline()), false, turn.brief.policy.confirmEligibility)
         }
@@ -189,8 +193,10 @@ internal class BusinessBuilder(initial: String = "", model: PhoneModel? = null) 
     }
 
     suspend fun generate(work: Workspace, plan: BusinessPlanner, run: suspend (BusinessPlanner) -> String) {
-        fun active() = work.tool === this && work.phone == PhoneModel.QWEN3 && generating === plan
-        if (!active() || started === plan) return
+        val model = selectedModel
+        if (work.tool !== this || generating !== plan || started === plan) return
+        if (model == null || work.phone != model) return stopDesign(plan, useBuiltIn = false)
+        fun active() = work.tool === this && work.phone == model && generating === plan
         started = plan
         fun interruptedBy(reason: String) {
             if (active()) {
@@ -203,7 +209,7 @@ internal class BusinessBuilder(initial: String = "", model: PhoneModel? = null) 
             val output = withTimeout(120_000L) { run(plan) }
             currentCoroutineContext().ensureActive()
             reviewing = true
-            if (active()) draft = plan.review(output)
+            if (active()) draft = plan.review(output).copy(generatedBy = model)
         } catch (_: TimeoutCancellationException) {
             interruptedBy("Qwen took too long. The built-in draft can use your description and answers.")
             currentCoroutineContext().ensureActive()
@@ -217,15 +223,16 @@ internal class BusinessBuilder(initial: String = "", model: PhoneModel? = null) 
                     "Qwen reached its 50-second limit. The built-in draft can use your description and answers."
                 "Low memory. Close other apps or switch to On device." ->
                     "Low memory. Close other apps or use the built-in draft."
-                "Import Qwen3 8B first or switch to On device.",
-                "Model verification failed. Choose the pinned Qwen3 8B file." ->
-                    "Import Qwen3 8B again or use the built-in draft."
+                "Import ${model.label} first or switch to On device.",
+                "Model verification failed. Choose the pinned ${model.label} file." ->
+                    "Import ${model.label} again or use the built-in draft."
                 else -> "Qwen couldn’t finish. Check the model or use the built-in draft."
             })
         } catch (_: Exception) {
             interruptedBy("Qwen couldn’t finish. Check the model or use the built-in draft.")
         } finally {
-            if (generating === plan) generating = null
+            if (work.tool === this && work.phone != model) stopDesign(plan, useBuiltIn = false)
+            else if (generating === plan) generating = null
         }
     }
 
@@ -251,7 +258,7 @@ internal class BusinessBuilder(initial: String = "", model: PhoneModel? = null) 
     @Composable override fun Screen(work: Workspace) {
         val plan = generating
         val ready = draft
-        val qwen = work.phone == PhoneModel.QWEN3
+        val qwen = work.phone?.takeIf { it.isQwen }
         val turn = clarification
         var arranging by remember(ready?.design) { mutableStateOf(false) }
         val back = {
@@ -268,12 +275,13 @@ internal class BusinessBuilder(initial: String = "", model: PhoneModel? = null) 
         ToolPage(title, work, back = back, issue = issue ?: work.error) {
             when {
                 plan != null -> {
+                    val model = requireNotNull(selectedModel)
                     val context = LocalContext.current.applicationContext
                     val verification = remember(plan) { MutableStateFlow(-1) }
                     val percent by verification.collectAsState()
                     GenerationDisplay(true)
                     Text(when {
-                        percent < 0 -> "Preparing Qwen3 8B on this device"
+                        percent < 0 -> "Preparing ${model.label} on this device"
                         percent < 100 -> "Checking the model file · $percent%"
                         plan.fieldsOnly -> "Qwen is suggesting text fields"
                         else -> "Qwen is designing your screens and fields"
@@ -284,10 +292,10 @@ internal class BusinessBuilder(initial: String = "", model: PhoneModel? = null) 
                     Text("Prefer a faster preview? The built-in draft uses the same description and answers.", color = Soft)
                     ToolButton("Use built-in draft") { stopDesign(plan, true) }
                     ToolButton("Cancel design") { stopDesign(plan, false) }
-                    LaunchedEffect(plan) {
+                    LaunchedEffect(plan, qwen) {
                         generate(work, plan) {
                             it.propose { prompt, grammar, reference ->
-                                LocalInference.complete(context, PhoneModel.QWEN3, prompt, grammar, reference) { percent ->
+                                LocalInference.complete(context, model, prompt, grammar, reference) { percent ->
                                     verification.value = percent
                                 }
                             }
@@ -326,8 +334,11 @@ internal class BusinessBuilder(initial: String = "", model: PhoneModel? = null) 
                     Text("For custom pricing, add a sentence like “Total = hours * rate + parts.”", color = Soft)
                     OutlinedTextField(request, { if (it.length <= 512) revise(it) }, label = { Text("Business description") },
                         placeholder = { Text(STUDIO_EXAMPLE) }, minLines = 4, maxLines = 9, modifier = Modifier.fillMaxWidth())
-                    if (qwen) ToolButton("Design with Qwen3 8B", request.isNotBlank(), primary = true) { prepare(true) }
-                    ToolButton("Use built-in draft", request.isNotBlank(), primary = !qwen) { prepare(false) }
+                    if (qwen != null) ToolButton("Design with ${qwen.label}", request.isNotBlank(), primary = true) {
+                        selectedModel = qwen
+                        prepare(true)
+                    }
+                    ToolButton("Use built-in draft", request.isNotBlank(), primary = qwen == null) { prepare(false) }
                     ToolButton("Try a studio example") { revise(STUDIO_EXAMPLE) }
                     Text("Use a description without customer details. Your saved records stay out of the model.",
                         color = Soft, lineHeight = 22.sp)
@@ -365,7 +376,7 @@ internal class BusinessBuilder(initial: String = "", model: PhoneModel? = null) 
 @Composable private fun BusinessPreview(draft: BusinessDraft, builder: BusinessBuilder, enabled: Boolean, arrange: () -> Unit) {
     val design = draft.design
     val spec = requireNotNull(design.linked)
-    Text(if (draft.model) "Qwen3 8B · On this device" else "Built-in draft · On this device", color = Mint)
+    Text("${draft.generatedBy?.label ?: "Built-in draft"} · On this device", color = Mint)
     ToolCard {
         Text(design.title, fontSize = 24.sp, color = White, fontWeight = FontWeight.SemiBold)
         LinkedLayoutSummary(spec)

@@ -22,16 +22,16 @@ internal fun linkedTool(text: String, model: PhoneModel? = null): LocalTool? {
     } catch (invalid: IllegalArgumentException) {
         return LinkedTool(message = reason ?: invalid.message)
     }
-    if (model != PhoneModel.QWEN3) return LinkedTool(
-        message = "Select Qwen3 8B for this request or enter the screens below."
+    if (model?.isQwen != true) return LinkedTool(
+        message = "Select a Qwen3 model for this request or enter the screens below."
     )
-    return LinkedModelTool(text.trim(), plan)
+    return LinkedModelTool(text.trim(), plan, model)
 }
 
 internal class LinkedTool(
     val initial: Definition? = null,
     val message: String? = null,
-    private val fromModel: Boolean = false,
+    private val generatedBy: PhoneModel? = null,
     private val manual: Boolean = false,
 ) : LocalTool {
     var reviewed: Definition? = initial
@@ -44,11 +44,11 @@ internal class LinkedTool(
     override fun dispose() { reviewed = null }
 
     @Composable override fun Screen(work: Workspace) {
-        if (initial == null && message == null && !manual && work.phone == PhoneModel.QWEN3) {
+        if (initial == null && message == null && !manual && work.phone?.isQwen == true) {
             LinkedRequestScreen(work)
         } else {
             LinkedEditor(work, initial, ::review, { work.createLinked(this, it) },
-                { work.showTool(null) }, message, fromModel)
+                { work.showTool(null) }, message, generatedBy)
         }
     }
 }

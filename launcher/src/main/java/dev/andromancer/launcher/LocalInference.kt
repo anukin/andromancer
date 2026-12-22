@@ -10,44 +10,10 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
-import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-
-internal enum class PhoneModel(val label: String, val filename: String, val size: Long, val sha: String) {
-    DROID("DroidSenior 7B", "droidsenior.gguf", 4_683_075_232L,
-        "c845ca47ae3b2c6e61969b279e6ae7f04622b27d66e6e1a0d32fc79679b59e14"),
-    QWEN3("Qwen3 8B", "qwen3-8b.gguf", 5_225_374_496L,
-        "a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f");
-
-    companion object {
-        val enabled: List<PhoneModel> = if (BuildConfig.QWEN_TRIAL) entries else listOf(DROID)
-    }
-
-    val sizeLabel get() = String.format(Locale.ROOT, "%.2f GB", size / 1e9)
-    val importBytes get() = size + 512L * 1024 * 1024
-    val spaceLabel get() = String.format(Locale.ROOT, "%.1f GB", kotlin.math.ceil(importBytes / 1e8) / 10)
-
-    fun file(context: Context): File {
-        require(this in enabled) { "This build does not include $label." }
-        return File(context.filesDir, filename)
-    }
-
-    // Qwen can use a smaller reference for specific capabilities.
-    // Keep DroidSenior's measured prompt unchanged.
-    fun customDesignPrompt(message: String): String = when (this) {
-        DROID -> formPrompt(message, PHONE_FORM_INSTRUCTIONS)
-        QWEN3 -> formPrompt(message, phoneCatalogInstructions(message))
-    }
-
-    // Qwen3's non-thinking template closes an empty reasoning block before constrained output.
-    fun assistantPrompt(prompt: String): String = when (this) {
-        DROID -> prompt
-        QWEN3 -> prompt + "<think>\n\n</think>\n\n"
-    }
-}
 
 // Fixed grammar, independent of user text. Output still passes through the strict design parser.
 internal val designGrammar = """
@@ -160,7 +126,11 @@ internal object LocalInference {
     }
 
     private suspend fun verify(model: PhoneModel, input: InputStream, output: OutputStream? = null,
-                               progress: (Int) -> Unit = {}) {
+                               progress: (Int) -> Unit = {}) =
+        verifyModel(input, model.size, model.sha, model.label, output, progress)
+
+    internal suspend fun verifyModel(input: InputStream, expected: Long, sha: String, label: String,
+                                     output: OutputStream? = null, progress: (Int) -> Unit = {}) {
         val digest = MessageDigest.getInstance("SHA-256")
         val buffer = ByteArray(256 * 1024)
         var count = 0L
@@ -170,21 +140,44 @@ internal object LocalInference {
             val size = input.read(buffer)
             if (size < 0) break
             count += size
-            require(count <= model.size) { "Unexpected model size." }
+            require(count <= expected) { "Unexpected model size." }
             digest.update(buffer, 0, size)
             output?.write(buffer, 0, size)
-            val next = (count * 100 / model.size).toInt()
+            val next = (count * 100 / expected).toInt()
             if (next != percent) {
                 percent = next
                 progress(next)
             }
         }
-        require(count == model.size && digest.digest().joinToString("") { "%02x".format(it) } == model.sha) {
-            "Model verification failed. Choose the pinned ${model.label} file."
+        require(count == expected && digest.digest().joinToString("") { "%02x".format(it) } == sha) {
+            "Model verification failed. Choose the pinned $label file."
         }
     }
 
-    suspend fun install(context: Context, model: PhoneModel, uri: Uri, progress: (Int) -> Unit) = withContext(Dispatchers.IO) {
+    // The staging file and destination are siblings in app-private storage. Hold the same
+    // lock as import and inference for the atomic swap, never for the network transfer.
+    internal suspend fun publishVerified(staging: File, destination: File) = lock.withLock {
+        require(staging.parentFile == destination.parentFile && staging != destination)
+        currentCoroutineContext().ensureActive()
+        release()
+        if (!staging.renameTo(destination)) throw java.io.IOException("Could not install this model.")
+    }
+
+    suspend fun remove(request: ModelRemoval) = withContext(Dispatchers.IO) {
+        changeModelFiles {
+            lock.withLock {
+                currentCoroutineContext().ensureActive()
+                if (!request.partial && active?.model == request.model) release()
+                request.removeConfirmed()
+            }
+        }
+    }
+
+    suspend fun install(context: Context, model: PhoneModel, uri: Uri, progress: (Int) -> Unit) =
+        changeModelFiles { installDocument(context, model, uri, progress) }
+
+    private suspend fun installDocument(context: Context, model: PhoneModel, uri: Uri,
+                                        progress: (Int) -> Unit) = withContext(Dispatchers.IO) {
         lock.withLock {
             release()
             val file = model.file(context)

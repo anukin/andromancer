@@ -1020,7 +1020,7 @@ internal class Workspace(
                     designingForm = false
                     // Synchronize the debug UI probe without repeatedly starting UI Automator
                     // during inference. Never expose the request, draft or saved records.
-                    if (BuildConfig.DEBUG && BuildConfig.QWEN_TRIAL && useForm && phone == PhoneModel.QWEN3) {
+                    if (BuildConfig.DEBUG && BuildConfig.QWEN_TRIAL && useForm && phone?.isQwen == true) {
                         android.util.Log.i("AndromancerTrial", "Design finished revised=$corrected")
                     }
                 }

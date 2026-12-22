@@ -1,37 +1,59 @@
 # Andromancer
 
-Describe a small app, preview it and use it on Android. Try a reading list, a stock counter or a form for recording salon visits. Apps live inside Andromancer. You can pin a shortcut to the Android Home screen.
+Build and run small apps on an Android phone. Describe a form, check the proposed fields and layout, then save it. Andromancer keeps the design and records on the device. You can edit the app later or pin a shortcut to the Android Home screen.
 
-Andromancer Personal is an offline prototype. The built-in rules work without a model. A local GGUF model can propose a design, which Kotlin validates before showing a preview. The runtime supports a bounded set of forms, formulas, relationships, reports and actions. Generated apps share the host runtime. They cannot install code, invent permissions or run SQL supplied by a model.
+For example, ask for “a reading journal with title, author and pages read. Show the total pages read.” Enter two books and the journal can calculate the total locally, even after you remove the model.
 
-## Build Personal
+## Choose an edition
 
-Use an ARM64 Android device or emulator running Android 9 or newer. Start with sample data. This repository contains source only.
+| | Personal | Hub |
+| --- | --- | --- |
+| Get a model | Import an exact local GGUF | Download from Hugging Face or import a GGUF |
+| Internet permission | Absent | Present for model downloads |
+| Generate and use apps offline | Yes | Yes, after obtaining a model |
+| Android package | `dev.andromancer.launcher.personal` | `dev.andromancer.launcher.personal.hub` |
 
-The shell scripts target macOS or Linux. Set `JAVA_HOME` to a JDK and `ANDROID_HOME` to an Android SDK. The build was tested with the Android Studio JDK 25. Install Android SDK Platform 37.1, Build Tools 36.0.0, command-line tools (including `apkanalyzer`), NDK 28.2.13676358, CMake, Ninja, Python 3, OpenSSL, curl, tar, shasum and GNU timeout. On macOS, put the GNU coreutils binaries on your PATH.
+Both editions include built-in rules for simple apps that work without a model. The two packages install side by side and have separate private storage. Installing Hub leaves Personal, its records and its models in place. There is no automatic transfer between editions.
+
+## Try it
+
+Choose the path for the edition you installed.
+
+- In **Hub**, tap **Browse models**, review the file and choose **Download**. Try Qwen3 1.7B first for the smallest download. Keep Hub open. You can pause and resume later.
+- In **Personal**, tap **On device**, choose the matching model, then import the exact file from local storage. See [model files and checksums](docs/models.md).
+
+Once a model is ready, choose **Done → + Create → Custom design**. Describe the fields and any totals. Check the preview and choose **Create app**. Tap the current model at the top of the screen to switch. **On device** returns to the built-in rules.
+
+Use **Linked screens** or **Build a business app** for related records. Qwen can propose fields for those workflows. Review prices, calculations and example data before relying on a design. Start with synthetic data on this prototype.
+
+## Build from source
+
+Use an ARM64 Android device or emulator running Android 9 or newer. The repository contains source only.
+
+The scripts target macOS or Linux. Set `JAVA_HOME` to a JDK and `ANDROID_HOME` to an Android SDK. The build was tested with the Android Studio JDK 25. Install Android SDK Platform 37.1, Build Tools 36.0.0, command-line tools (including `apkanalyzer`), NDK 28.2.13676358, CMake, Ninja, Python 3, OpenSSL, curl, tar, shasum and GNU timeout. On macOS, put the GNU coreutils binaries on your PATH.
 
 ```sh
 sh scripts/build-inference.sh
 ./gradlew -PphoneInference=true -PqwenTrial=true -Pa2uiPersonal=true \
-  :launcher:assemblePersonal :launcher:testDebugUnitTest :launcher:lintPersonal
+  :launcher:assemblePersonal :launcher:assembleHub :launcher:testDebugUnitTest \
+  :launcher:lintPersonal :launcher:lintHub
+python3 -B -m unittest discover -s tests -v
 sh scripts/sign-personal.sh --widgets
+sh scripts/sign-personal.sh --hub
 ```
 
-The first build downloads a pinned llama.cpp archive and Gradle dependencies. The signing script creates a local trial key in `.local/personal-signing/`, checks the signed APK and writes `build/phone/andromancer-personal-0.57.apk`. Keep that key private and reuse it for updates. The scripts do not install anything on a phone.
+The first build downloads a pinned llama.cpp archive and Gradle dependencies. The signing script creates a local trial key in `.local/personal-signing/`, verifies the signed package and writes `build/phone/andromancer-personal-0.58.apk` or `build/phone/andromancer-hub-0.58.apk`. Keep the key private and reuse it for updates. These commands leave installation to you.
 
-For a JVM-only check without building llama.cpp, use `./gradlew :launcher:testDebugUnitTest` with Android SDK Platform 36 installed. Debug builds include experimental Home and Mac developer tools. Use the Personal APK for the offline experience.
+When upgrading an older checkout, rebuild the inference library before signing. The verifier checks that native diagnostics use relative source paths and report the pinned llama.cpp version. On Apple Silicon the upstream ARM feature probe can print `unknown target CPU 'armv8-a'` while cross-compiling. Check the build exit code and the signed archive verification.
 
-## Try it
+For a JVM-only check without native inference, use `./gradlew :launcher:testDebugUnitTest` with Android SDK Platform 36 installed. Debug builds include experimental Home and Mac developer tools. The two editions above exclude those tools.
 
-1. Open **+ Create**, ask for “a shopping list with add and remove”, then preview the result.
-2. Check the design and tap **Create app**. Add an item and reopen the app to see the saved record.
-3. For model-assisted creation, open **On device** and import an exact GGUF file. Choose **+ Create → Custom design** to describe a form. Review its fields before saving.
+## How it works
 
-See [the model definitions](launcher/src/main/java/dev/andromancer/launcher/LocalInference.kt) for the exact byte counts and SHA-256 digests of DroidSenior 7B and Qwen3 8B. A matching filename alone is insufficient. A model needs space for its private copy and enough free RAM at runtime. A slow request can time out. Keep the app open during generation.
-
-## Local data
-
-Personal has no Internet permission. Records live in a local SQLite database. Design generation uses the request and relevant design context. Review any data you choose to expose through a widget, export or system share sheet. Keep a backup before uninstalling or clearing app storage.
+- A local model proposes a structured design. Kotlin checks it against the supported fields, formulas, relationships and actions before rendering a preview. A request can fail validation or reach a time limit.
+- Generated apps run inside Andromancer. They cannot install code, request new permissions or run arbitrary SQL supplied by a model.
+- The runtime saves records in local SQLite storage. App design generation uses the request and relevant design context. The model download code accepts a catalog entry and a byte offset. It has no inputs for records or prompts.
+- Hub contacts Hugging Face and its file delivery hosts for downloads you initiate. They can see the requested file and ordinary network metadata. Personal has no Internet permission. Review anything you choose to expose through a widget, export or share sheet. Keep a backup before uninstalling or clearing storage.
 
 ## Source and licensing
 

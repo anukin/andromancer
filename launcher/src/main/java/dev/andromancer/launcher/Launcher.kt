@@ -60,7 +60,7 @@ internal fun Launcher(
     val focus = LocalFocusManager.current
     var useMac by rememberSaveable { mutableStateOf(false) }
     var list by rememberSaveable { mutableStateOf(false) }
-    var picker by remember { mutableStateOf(false) }
+    var picker by rememberSaveable { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var focused by remember { mutableStateOf(false) }
     var choices by remember { mutableStateOf<List<AppEntry>?>(null) }
@@ -84,16 +84,58 @@ internal fun Launcher(
     }
     ManageInstructionCache(context, workspace.phone)
     var importing by rememberSaveable { mutableStateOf<PhoneModel?>(null) }
+    var modelDetails by rememberSaveable { mutableStateOf<PhoneModel?>(null) }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var copying by remember { mutableStateOf<Job?>(null) }
+    var downloading by remember { mutableStateOf(false) }
+    var transfer by remember { mutableStateOf<ModelProgress?>(null) }
     var trial by remember { mutableStateOf<Job?>(null) }
+    var removing by remember { mutableStateOf(false) }
     var previousModels by remember { mutableStateOf(false) }
     LaunchedEffect(picker) {
         if (picker && personal) previousModels = withContext(Dispatchers.IO) { hasPreviousModels(context.filesDir) }
+        if (!picker) {
+            modelDetails = null
+            importStatus = null
+        }
     }
-    fun runModelTask(initial: String, task: suspend () -> String) {
+    fun modelReady(model: PhoneModel) {
+        chooseModel(model)
+        modelDetails = null
+        importStatus = "${model.label} is ready. Open + Create → Custom design to describe a form."
+    }
+    fun downloadModel(model: PhoneModel, restart: Boolean) {
+        val downloads = modelDownloads ?: return
+        if (trial != null || copying != null || model != modelDetails || model.source == null) return
+        copying = scope.launch(start = CoroutineStart.LAZY) {
+            downloading = true
+            importStatus = "Preparing ${model.label}…"
+            try {
+                downloads.download(context, model, restart) { step ->
+                    transfer = step
+                    importStatus = if (step.verifying) "Verifying · ${step.percent}%"
+                        else "Downloading ${model.sizeLabel} · ${step.percent}%"
+                }
+                modelReady(model)
+            } catch (e: CancellationException) {
+                importStatus = "Paused. You can resume here later."
+                throw e
+            } catch (e: DownloadProblem) {
+                importStatus = e.detail
+            } catch (_: Exception) {
+                importStatus = "Download interrupted. Check your connection and free storage."
+            } finally {
+                downloading = false
+                transfer = null
+                copying = null
+            }
+        }
+        copying?.start()
+    }
+    fun runModelTask(initial: String, removal: Boolean = false, task: suspend () -> String) {
         if (trial != null || copying != null) return
         trial = scope.launch(start = CoroutineStart.LAZY) {
+            removing = removal
             importStatus = initial
             try {
                 importStatus = task()
@@ -104,10 +146,13 @@ internal fun Launcher(
                 throw e
             } catch (_: OutOfMemoryError) {
                 importStatus = "Low memory. Switch to On device."
+            } catch (problem: DownloadProblem) {
+                importStatus = problem.detail
             } catch (e: Exception) {
                 importStatus = if (e is IllegalArgumentException && e.message != null) e.message
                     else "Could not finish. Check the local model files."
             } finally {
+                removing = false
                 trial = null
             }
         }
@@ -125,10 +170,10 @@ internal fun Launcher(
                 try {
                     require(!personal || uri.scheme == "content")
                     LocalInference.install(context, model, uri) { percent ->
+                        transfer = ModelProgress(percent)
                         importStatus = "Importing ${model.label} · $percent%"
                     }
-                    chooseModel(model)
-                    importStatus = "${model.label} is ready."
+                    modelReady(model)
                 } catch (e: CancellationException) {
                     importStatus = "Import cancelled."
                     throw e
@@ -137,6 +182,7 @@ internal fun Launcher(
                 } catch (_: Exception) {
                     importStatus = "Import failed. Check the model version and free space."
                 } finally {
+                    transfer = null
                     copying = null
                 }
             }
@@ -219,7 +265,7 @@ internal fun Launcher(
             if (event == Lifecycle.Event.ON_PAUSE && pending != null) cancel()
             if (event == Lifecycle.Event.ON_PAUSE) {
                 if (personal) copying?.cancel()
-                trial?.cancel()
+                if (!removing) trial?.cancel()
                 workspace.cancelRequest()
                 LocalInference.discard()
                 // Android's document picker pauses Personal. Only an encrypted export or
@@ -331,7 +377,7 @@ internal fun Launcher(
                 val height = LocalWindowInfo.current.containerSize.height
                 val previous = workspace.recentQuestion
                 if (previous == null && workspace.reply == null && workspace.question == null && !focused && query.isEmpty() && height >= with(LocalDensity.current) { 610.dp.roundToPx() }) {
-                    if (personal) PersonalIntro() else ClockAndOrbit()
+                    if (personal) PersonalIntro { workspace.endConversation(); picker = true } else ClockAndOrbit()
                 }
                 Spacer(Modifier.height(10.dp))
                 Search(query, pending != null, { focused = it }, {
@@ -448,75 +494,54 @@ internal fun Launcher(
             }
         }
         if (picker) {
-            val busy = copying != null || trial != null
-            AlertDialog(
-                onDismissRequest = { if (!busy) picker = false },
-                title = { Text("App requests") },
-                text = {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        if (busy) {
-                            GenerationDisplay(true)
-                            Text(importStatus.orEmpty(), color = Mint)
-                            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
-                            Text("Keep Andromancer open. Stop if your phone gets hot.", color = Soft,
-                                modifier = Modifier.padding(top = 12.dp))
-                        } else {
-                            Text(if (personal) "Only apps you create here are available."
-                                else "Search and touch always work on this device.", color = Soft)
-                            ModeOption("On device", "Open apps or create counters, lists and trackers with built-in rules.", !useMac && workspace.phone == null) {
-                                reset(); chooseModel(null); picker = false
-                            }
-                            if (macModel != null) {
-                                ModeOption("Mac model", "Send requests and the current design when editing to your Mac via ADB. App data stays here.", useMac) {
-                                    reset(); chooseModel(null, mac = true); picker = false
-                                }
-                            }
-                            if (LocalInference.available) {
-                                Text("Your local model choice is remembered. Describe an app on Home or in + Create.", color = Mint)
-                                importStatus?.let { Text(it, color = Soft) }
-                                for (model in PhoneModel.enabled) {
-                                    ModeOption(model.label, "${model.sizeLabel} · Runs on this phone",
-                                        workspace.phone == model) {
-                                        reset()
-                                        chooseModel(model)
-                                        picker = false
-                                    }
-                                    TextButton(onClick = {
-                                        importing = model
-                                        importModel.launch(arrayOf("*/*"))
-                                    }, enabled = copying == null) { Text("Import ${model.label} GGUF") }
-                                    if (personal) {
-                                        TextButton(onClick = {
-                                            runModelTask("Starting ${model.label} trial…") {
-                                                val results = sampleTrial({ text, previous ->
-                                                    withTimeout(60_000L) { LocalInference.design(context, model, text, previous) }
-                                                }, { importStatus = "${model.label} · $it" })
-                                                "${model.label}\n$results"
-                                            }
-                                        }) {
-                                            Text(if (BuildConfig.QWEN_TRIAL) "Run 3 ${model.label} previews"
-                                                else "Run 3 sample previews")
-                                        }
-                                    }
-                                }
-                                if (personal && previousModels) {
-                                    TextButton(onClick = {
-                                        runModelTask("Checking previous model files…") {
-                                            removePreviousModels(context.filesDir).also { previousModels = false }
-                                        }
-                                    }) {
-                                        Text(if (BuildConfig.QWEN_TRIAL) "Remove older Qwen 0.5B and SmolLM2 files"
-                                            else "Remove Qwen and SmolLM2 files")
-                                    }
-                                }
+            ModelPicker(
+                personal, macModel != null, useMac, workspace.phone, modelDetails,
+                importStatus, copying != null || trial != null, downloading, removing, transfer, previousModels,
+                select = { model, mac ->
+                    reset()
+                    chooseModel(model, mac)
+                    picker = false
+                },
+                show = { model ->
+                    modelDetails = model
+                    importStatus = null
+                },
+                importModel = { model ->
+                    importing = model
+                    importModel.launch(arrayOf("*/*"))
+                },
+                download = ::downloadModel,
+                sample = { model ->
+                    runModelTask("Starting ${model.label} trial…") {
+                        val results = sampleTrial({ text, previous ->
+                            withTimeout(60_000L) { LocalInference.design(context, model, text, previous) }
+                        }, { importStatus = "${model.label} · $it" })
+                        "${model.label}\n$results"
+                    }
+                },
+                removePrevious = {
+                    runModelTask("Checking previous model files…") {
+                        removePreviousModels(context.filesDir).also { previousModels = false }
+                    }
+                },
+                remove = { request ->
+                    runModelTask("Updating model storage…", removal = true) {
+                        // Complete the approved single-file change and its selection update together.
+                        withContext(NonCancellable) {
+                            LocalInference.remove(request)
+                            val switched = !request.partial && workspace.phone == request.model
+                            if (switched) chooseModel(null)
+                            modelDetails = null
+                            when {
+                                request.partial -> "Discarded the ${request.model.label} download."
+                                switched -> "Removed ${request.model.label}. Using On device."
+                                else -> "Removed ${request.model.label}."
                             }
                         }
                     }
                 },
-                confirmButton = {
-                    if (busy) TextButton(onClick = { trial?.cancel(); copying?.cancel() }) { Text("Cancel") }
-                    else TextButton(onClick = { picker = false }) { Text("Done") }
-                },
+                cancel = { trial?.cancel(); copying?.cancel() },
+                close = { picker = false },
             )
         }
     }
@@ -584,22 +609,12 @@ private fun ConversationPrompt(prompt: Prompt, respond: (String) -> Unit) {
 }
 
 @Composable
-private fun ModeOption(label: String, detail: String, selected: Boolean, action: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = action).padding(vertical = 12.dp)) {
-        RadioButton(selected, null)
-        Column(Modifier.padding(start = 12.dp)) {
-            Text(label, color = White, fontWeight = FontWeight.Medium)
-            Text(detail, color = Soft, fontSize = 13.sp, lineHeight = 18.sp)
-        }
-    }
-}
-
-@Composable
 private fun Header(mac: Boolean, phone: PhoneModel?, personal: Boolean, enabled: Boolean,
     tools: () -> Unit, select: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.mark), null, Modifier.size(28.dp))
-        Text(if (personal) "Personal" else "Andromancer", fontSize = 17.sp, color = White, fontWeight = FontWeight.Medium,
+        Text(if (!personal) "Andromancer" else if (modelDownloads != null) "Hub" else "Personal",
+            fontSize = 17.sp, color = White, fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f).padding(start = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         TextButton(onClick = tools, enabled = enabled) { Text("Tools") }
         Box(Modifier.height(48.dp).clip(CircleShape).clickable(onClick = select), contentAlignment = Alignment.Center) {
@@ -614,12 +629,15 @@ private fun Header(mac: Boolean, phone: PhoneModel?, personal: Boolean, enabled:
 }
 
 @Composable
-private fun PersonalIntro() {
+private fun PersonalIntro(models: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Andromancer", color = White, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium)
             Text("Create and edit apps offline. Use sample data for this trial.", color = Soft,
                 fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 8.dp))
+            if (modelDownloads != null) {
+                TextButton(onClick = models, contentPadding = PaddingValues(0.dp)) { Text("Browse models") }
+            }
         }
         Orbit(Modifier.size(96.dp))
     }
