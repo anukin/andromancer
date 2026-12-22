@@ -7,11 +7,11 @@ Describe what you need, check the preview, and pin the app to your Home screen. 
 [Salon demo](https://nyorai.dev/andromancer/#walkthrough) · [Build an APK](#build-from-source) · [Models](docs/models.md)
 
 <p align="center">
-  <a href="https://nyorai.dev/andromancer/screens/prompt.png"><img src="https://nyorai.dev/andromancer/screens/prompt.png" width="30%" alt="A request for a salon app linking clients, visits and invoices"></a>
+  <a href="docs/screenshots/salon-request.png"><img src="docs/screenshots/salon-request.png" width="30%" alt="A request for a salon app linking clients, visits and invoices"></a>
   &nbsp;
-  <a href="https://nyorai.dev/andromancer/screens/impact.png"><img src="https://nyorai.dev/andromancer/screens/impact.png" width="30%" alt="A preview showing how a 10% discount affects two saved invoices"></a>
+  <a href="docs/screenshots/salon-discount.png"><img src="docs/screenshots/salon-discount.png" width="30%" alt="A preview showing how a 10% discount affects two saved invoices"></a>
   &nbsp;
-  <a href="https://nyorai.dev/andromancer/screens/kept.png"><img src="https://nyorai.dev/andromancer/screens/kept.png" width="30%" alt="The saved visit still shows 70.00, with its two invoices now totaling 63.00"></a>
+  <a href="docs/screenshots/salon-visit.png"><img src="docs/screenshots/salon-visit.png" width="30%" alt="The saved visit still shows 70.00, with its two invoices now totaling 63.00"></a>
 </p>
 
 **Edit an app with saved records.** A salon owner edits the invoice formula to give a 10% discount. Before she applies it, Andromancer previews the total for the two saved invoices, **70.00 → 63.00**. The visit keeps its original price. The demo uses sample data on an Android emulator.
