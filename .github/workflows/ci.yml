@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: 28.2.13676358
+  EDITION_FLAGS: -PphoneInference=true -PqwenTrial=true -Pa2uiPersonal=true
+
+jobs:
+  verifier:
+    name: APK verifier tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -B -m unittest discover -s tests -v
+
+  jvm:
+    name: JVM tests (no flags)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :launcher:testDebugUnitTest
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jvm-test-reports
+          path: launcher/build/reports/
+          retention-days: 7
+
+  editions:
+    name: Personal and Hub (native, tests, lint, signed APKs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.1" "build-tools;36.0.0" "ndk;$NDK_VERSION"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Cache native inference library
+        id: native
+        uses: actions/cache@v4
+        with:
+          path: .local/inference
+          key: inference-${{ env.NDK_VERSION }}-${{ hashFiles('scripts/build-inference.sh', 'launcher/src/main/cpp/**') }}
+      - name: Build native inference library
+        if: steps.native.outputs.cache-hit != 'true'
+        run: sh scripts/build-inference.sh
+      - name: JVM tests and lint
+        run: ./gradlew $EDITION_FLAGS :launcher:testDebugUnitTest :launcher:lintPersonal :launcher:lintHub
+      - name: Build editions
+        run: ./gradlew $EDITION_FLAGS :launcher:assemblePersonal :launcher:assembleHub
+      - name: Sign with a throwaway key and verify
+        # No signing secrets here: sign-personal.sh creates a temporary key in .local/.
+        run: |
+          sh scripts/sign-personal.sh --hub
+          sh scripts/sign-personal.sh --widgets
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edition-reports
+          path: launcher/build/reports/
+          retention-days: 7
+
+  experimental:
+    name: Experimental flag builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    needs: editions
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: A2UI sample preview
+            flags: -Pa2uiPreview=true
+            tasks: :launcher:testDebugUnitTest :launcher:assembleDebug
+            native: false
+          - name: A2UI trial APK
+            flags: -PphoneInference=true -PqwenTrial=true -Pa2uiTrial=true
+            tasks: :launcher:testDebugUnitTest :launcher:assembleA2uiTrial
+            native: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.1" "build-tools;36.0.0" "ndk;$NDK_VERSION"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Restore native inference library
+        if: matrix.native
+        id: native
+        uses: actions/cache@v4
+        with:
+          path: .local/inference
+          key: inference-${{ env.NDK_VERSION }}-${{ hashFiles('scripts/build-inference.sh', 'launcher/src/main/cpp/**') }}
+      - name: Build native inference library
+        if: matrix.native && steps.native.outputs.cache-hit != 'true'
+        run: sh scripts/build-inference.sh
+      - name: ${{ matrix.name }}
+        run: ./gradlew ${{ matrix.flags }} ${{ matrix.tasks }}
