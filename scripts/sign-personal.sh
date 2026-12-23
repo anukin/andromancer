@@ -29,8 +29,14 @@ fi
 for tool in timeout openssl "$JAVA_HOME/bin/keytool" "$tools/apksigner" python3; do
     command -v "$tool" > /dev/null || { echo "Missing $tool" >&2; exit 1; }
 done
-keys=.local/personal-signing
+# ANDROMANCER_SIGNING_DIR points at an existing key (test.p12 and pass), for example one
+# restored from CI secrets. A key is generated only in the default local directory.
+keys="${ANDROMANCER_SIGNING_DIR:-.local/personal-signing}"
 mkdir -p .local build/phone
+if [ -n "${ANDROMANCER_SIGNING_DIR:-}" ] && [ ! -d "$keys" ]; then
+    echo "ANDROMANCER_SIGNING_DIR does not exist: $keys" >&2
+    exit 1
+fi
 if [ ! -e "$keys" ]; then
     staging=$(mktemp -d .local/personal-key.XXXXXXXX)
     timeout 10 openssl rand -hex 32 > "$staging/pass" < /dev/null

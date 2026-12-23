@@ -56,8 +56,12 @@ def check_widget_xml(xml, refs, *, modern=True):
     if not modern:
         for key in ("description", "previewLayout", "targetCellWidth", "targetCellHeight"):
             del values[key]
-    if root.tag != "appwidget-provider" or len(root) or root.attrib != {ANDROID + k: v for k, v in values.items()}:
-        raise ValueError("Expected a Home-only widget with a private initial view")
+    expected = {ANDROID + k: v for k, v in values.items()}
+    if root.tag != "appwidget-provider" or len(root) or root.attrib != expected:
+        found = {k.replace(ANDROID, "android:"): v for k, v in root.attrib.items() if expected.get(k) != v}
+        missing = sorted(k.replace(ANDROID, "android:") for k in expected if k not in root.attrib)
+        raise ValueError("Expected a Home-only widget with a private initial view "
+                         f"(<{root.tag}>, {len(root)} children, differs: {found}, missing: {missing})")
 
 
 def check_widget_receiver(app, refs):

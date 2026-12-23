@@ -1,0 +1,119 @@
+name: Release
+
+# Push a tag like v0.58 to build, sign and publish both editions.
+# Needs the repository secrets described in docs/releasing.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NDK_VERSION: 28.2.13676358
+  EDITION_FLAGS: -PphoneInference=true -PqwenTrial=true -Pa2uiPersonal=true
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check signing secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROMANCER_SIGNING_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROMANCER_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::Add ANDROMANCER_SIGNING_KEYSTORE and ANDROMANCER_SIGNING_PASSWORD as repository secrets (see docs/releasing.md)."
+            exit 1
+          fi
+
+      - name: Check the tag matches the app version
+        run: |
+          version=$(sed -n 's/.*versionName.set("\([0-9.]*\)-\$edition").*/\1/p' launcher/build.gradle.kts)
+          [ -n "$version" ] || { echo "::error::Could not read the edition version from launcher/build.gradle.kts"; exit 1; }
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match edition version $version. Tag v$version instead."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.1" "build-tools;36.0.0" "ndk;$NDK_VERSION" "cmdline-tools;22.0"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      # Built fresh, without a cache, so the release comes only from this tag's sources.
+      - name: Build native inference library
+        run: sh scripts/build-inference.sh
+      - name: Test and lint
+        run: ./gradlew $EDITION_FLAGS :launcher:testDebugUnitTest :launcher:lintPersonal :launcher:lintHub
+      - name: Verifier tests
+        run: python3 -B -m unittest discover -s tests -v
+      - name: Build editions
+        run: ./gradlew $EDITION_FLAGS :launcher:assemblePersonal :launcher:assembleHub
+
+      - name: Restore signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROMANCER_SIGNING_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROMANCER_SIGNING_PASSWORD }}
+        run: |
+          umask 077
+          dir="$RUNNER_TEMP/andromancer-signing"
+          mkdir -p "$dir"
+          printf '%s' "$KEYSTORE" | base64 --decode > "$dir/test.p12"
+          printf '%s' "$PASSWORD" > "$dir/pass"
+          echo "ANDROMANCER_SIGNING_DIR=$dir" >> "$GITHUB_ENV"
+
+      - name: Sign and verify
+        run: |
+          sh scripts/sign-personal.sh --hub
+          sh scripts/sign-personal.sh --widgets
+
+      - name: Remove signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/andromancer-signing"
+
+      - name: Checksums and certificate
+        run: |
+          cd build/phone
+          sha256sum "andromancer-hub-$VERSION.apk" "andromancer-personal-$VERSION.apk" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cert=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "andromancer-hub-$VERSION.apk" \
+            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          [ -n "$cert" ] || { echo "::error::Could not read the signing certificate"; exit 1; }
+          echo "CERT_SHA256=$cert" >> "$GITHUB_ENV"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          Install one edition on an ARM64 phone or emulator running Android 9 or later.
+
+          - **andromancer-hub-$VERSION.apk**: downloads models from Hugging Face.
+          - **andromancer-personal-$VERSION.apk**: no Internet permission. Import a GGUF model from local storage.
+
+          You can install both side by side. Check the files against \`SHA256SUMS.txt\`.
+
+          Signing certificate SHA-256: \`$CERT_SHA256\`
+          NOTES
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Andromancer $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "build/phone/andromancer-hub-$VERSION.apk" \
+            "build/phone/andromancer-personal-$VERSION.apk" \
+            build/phone/SHA256SUMS.txt

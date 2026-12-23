@@ -4,7 +4,7 @@
 
 Describe what you need, check the preview, and pin the app to your Home screen. It runs offline inside Andromancer, with no separate APK or app store review. Your customer records stay on your device.
 
-[Salon demo](https://nyorai.dev/andromancer/#walkthrough) · [Build an APK](#build-from-source) · [Models](docs/models.md)
+[Salon demo](https://nyorai.dev/andromancer/#walkthrough) · [Install](#install) · [Build from source](#build-from-source) · [Models](docs/models.md)
 
 <p align="center">
   <a href="docs/screenshots/salon-request.png"><img src="docs/screenshots/salon-request.png" width="30%" alt="A request for a salon app linking clients, visits and invoices"></a>
@@ -16,9 +16,16 @@ Describe what you need, check the preview, and pin the app to your Home screen. 
 
 **Edit an app with saved records.** A salon owner edits the invoice formula to give a 10% discount. Before she applies it, Andromancer previews the total for the two saved invoices, **70.00 → 63.00**. The visit keeps its original price. The demo uses sample data on an Android emulator.
 
-## Make your first app
+## Install
 
-[Build and install either edition](#build-from-source) on an ARM64 device or emulator running Android 9 or later. This repository contains source code only.
+Download a signed APK from [Releases](https://github.com/anukin/andromancer/releases/latest) and open it on an ARM64 phone or emulator running Android 9 or later. Android asks you to allow installs from your browser or file manager the first time.
+
+- **Hub** (`andromancer-hub-<version>.apk`) downloads models from Hugging Face.
+- **Personal** (`andromancer-personal-<version>.apk`) has no Internet permission. You import a model file yourself.
+
+Each release lists SHA-256 checksums in `SHA256SUMS.txt` and the signing certificate in its notes. You can also [build from source](#build-from-source).
+
+## Make your first app
 
 ### Start without a model
 
@@ -73,7 +80,7 @@ sh scripts/sign-personal.sh --hub      # build/phone/andromancer-hub-0.58.apk
 sh scripts/sign-personal.sh --widgets  # build/phone/andromancer-personal-0.58.apk
 ```
 
-Install the signed APK from `build/phone/` on your test device. Keep the signing key in `.local/personal-signing/` private and reuse it for updates.
+Install the signed APK from `build/phone/` on your test device. Keep the signing key in `.local/personal-signing/` private and reuse it for updates. To publish signed APKs from GitHub Actions, see [Releasing](docs/releasing.md).
 
 <details>
 <summary><strong>Tests, lint and build notes</strong></summary>
